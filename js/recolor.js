@@ -248,11 +248,11 @@ function colourPanel(box, state, kind, redraw) {
   const render = () => {
     const list = state.colours || [];
     box.innerHTML = `<div class="swap-head"><h4>Colours found in this ${kind}</h4>
-        <button class="btn sm" type="button" data-s="dots" aria-pressed="${!state.noDots}">${state.noDots ? "Show dots" : "Hide dots"}</button>
+        <button class="btn sm" type="button" data-s="dots" aria-pressed="${!state.noDots}">${kind === "image" ? (state.noDots ? "Show borders" : "Hide borders") : state.noDots ? "Show dots" : "Hide dots"}</button>
         <button class="btn sm" type="button" data-s="orig" aria-pressed="${!!state.original}">${state.original ? "Showing original" : "Show original"}</button>
         <button class="btn sm" type="button" data-s="reset" ${list.some((x) => x.to) ? "" : "disabled"}>Reset colours</button>
         <button class="btn sm" type="button" data-s="save" ${list.length ? "" : "disabled"}>Save as palette</button></div>
-      <p class="note">Every numbered dot is one part. Click a dot (or the part itself), press its bucket, then click any colour: only that part changes.</p>
+      <p class="note">${kind === "image" ? "Every dashed border is one part. Click inside a part," : "Every numbered dot is one part. Click a dot (or the part itself),"} press its bucket, then click any colour: only that part changes.</p>
       <div class="swap-grid"></div>`;
     const grid = box.querySelector(".swap-grid");
     if (!state.colours) grid.append(note("Reading the colours…"));
@@ -315,13 +315,15 @@ function pixelAt(e, canvas, source, w, h) {
   return hexOf([...g.getImageData(0, 0, 1, 1).data].slice(0, 3));
 }
 // Numbered dots on top of the picture or video, one per part.
-function dotLayer(own, canvas, state, panel) {
+function dotLayer(own, canvas, state, panel, getSeg) {
   const layer = own.querySelector(".part-dots") || own.appendChild(Object.assign(document.createElement("div"), { className: "part-dots" }));
   const place = () => {
     layer.innerHTML = ""; if (state.noDots || !canvas.width) return;
     const r = canvas.getBoundingClientRect(), o = own.getBoundingClientRect(), k = Math.min(r.width / canvas.width, r.height / canvas.height);
     const cw = canvas.width * k, ch = canvas.height * k, left = r.left - o.left + (r.width - cw) / 2, top = r.top - o.top + (r.height - ch) / 2;
     const cx = Number(canvas.dataset.cx) || 1, cy = Number(canvas.dataset.cy) || 1;
+    const seg = getSeg?.();
+    if (seg) return outline(layer, seg, state, left, top, cw, ch, cx, cy);
     (state.colours || []).forEach((x, i) => {
       if (!x.pin || x.hidden) return;
       const u = (x.pin[0] - .5) / cx + .5, v = (x.pin[1] - .5) / cy + .5; if (u < .02 || v < .02 || u > .98 || v > .98) return;
@@ -337,6 +339,28 @@ function dotLayer(own, canvas, state, panel) {
   new ResizeObserver(place).observe(own);
   panel.pins = place;
   return place;
+}
+// Pictures: every part gets a dashed border instead of a numbered dot; the picked part's border is bold.
+function outline(layer, seg, state, left, top, cw, ch, cx, cy) {
+  const dpr = devicePixelRatio || 1, c = document.createElement("canvas");
+  c.width = Math.round(cw * dpr); c.height = Math.round(ch * dpr);
+  Object.assign(c.style, { position: "absolute", left: left + "px", top: top + "px", width: cw + "px", height: ch + "px" });
+  const g = c.getContext("2d"), { W, H, parts } = seg, sel = state.selected ? (state.colours || []).indexOf(state.selected) : -1;
+  const sx = c.width / W / cx, sy = c.height / H / cy, ox = c.width * (1 - 1 / cx) / 2, oy = c.height * (1 - 1 / cy) / 2;
+  const dot = Math.max(1.2, 1.3 * dpr), dash = Math.max(3, Math.round(6 * dpr / Math.max(sx, sy)));
+  const ring = [], bold = [];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x, k = parts[i];
+    const edge = (x < W - 1 && parts[i + 1] !== k) || (y < H - 1 && parts[i + W] !== k);
+    if (!edge) continue;
+    const on = sel >= 0 && (k === sel || (x < W - 1 && parts[i + 1] === sel) || (y < H - 1 && parts[i + W] === sel));
+    if (on) bold.push(x, y); else if (Math.floor((x + y) / dash) % 2 === 0) ring.push(x, y);
+  }
+  const paint = (list, size, colour) => { g.fillStyle = colour; for (let j = 0; j < list.length; j += 2) g.fillRect(ox + list[j] * sx - size / 2, oy + list[j + 1] * sy - size / 2, size, size); };
+  paint(ring, dot + 1.6 * dpr, "rgba(0,0,0,.55)"); paint(ring, dot, "rgba(255,255,255,.95)");
+  const gold = []; for (let j = 0; j < bold.length; j += 2) if (Math.floor((bold[j] + bold[j + 1]) / dash) % 2 === 0) gold.push(bold[j], bold[j + 1]);
+  paint(bold, dot * 2 + 2 * dpr, "#1F1C18"); paint(gold, dot * 2, "#F2C14E");
+  layer.append(c);
 }
 // Which part of a picture sits under the pointer.
 function partAt(e, canvas, seg) {
@@ -473,7 +497,7 @@ function setupImage(root) {
   const redraw = (clean) => { if (img.complete && source) draw.draw(source, source.width || size()[0], source.height || size()[1], imageState.colours || [], imageState.original, seg ? { map: { W: seg.W, H: seg.H, data: partMap(seg, imageState.colours, imageState.selected, clean) }, hasSel: !clean && !!imageState.selected } : {}); };
   const panel = colourPanel(list, imageState, "image", redraw);
   window.activeMedia.redraw = redraw;
-  const dots = dotLayer(own, canvas, imageState, panel);
+  const dots = dotLayer(own, canvas, imageState, panel, () => seg);
   const ready = () => {
     panel.render(); redraw(); window.Dock?.fit(); dots();
     canvas.onclick = (e) => { const k = partAt(e, canvas, seg); if (k >= 0) window.Dock?.pick(imageState.colours[k]); };
