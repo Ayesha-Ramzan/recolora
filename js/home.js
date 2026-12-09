@@ -22,8 +22,6 @@
   };
   const STUDIOS = [
     ["preview", "Preview", "See colours on a website, landing page, app or thumbnail."],
-    ["image", "Image", "Find the colours inside your picture and replace them."],
-    ["video", "Video", "Change the colours inside your own video."],
     ["logo", "Logo", "Try a sample logo, or bring your own."],
     ["lab", "My Page", "Practise on your own HTML, CSS and JS."],
     ["book", "Colour Book", "Every colour and palette with its name and number."]
@@ -41,7 +39,7 @@
         <div class="home-copy">
           <small>Recolora</small>
           <h2>Find colours you love,<br>and see them at work.</h2>
-          <p>Choose a palette and try it on a real design, your picture, video, logo or code. Then copy or download it.</p>
+          <p>Choose a palette and try it on a real design, your logo or code. Then copy or download it.</p>
           <div class="home-cta"><button class="home-btn solid" type="button" data-to="preview">Start choosing colours</button><button class="home-btn" type="button" data-to="book">Colour Book</button></div>
           <dl><div><dt>${Book.catalogue().colours.length}</dt><dd>Colours</dd></div><div><dt>${ALL.length}</dt><dd>Palettes</dd></div><div><dt>${ALL.filter((x) => x.section === "Luxury").length}</dt><dd>Light luxury</dd></div></dl>
         </div>

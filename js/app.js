@@ -812,7 +812,7 @@ $("diamond").onclick = () => {
 setNav(navClosed);
 
 // ================= Pages =================
-const PAGES = ["home", "book", "preview", "image", "video", "logo", "lab"];
+const PAGES = ["home", "book", "preview", "logo", "lab"];
 const STAGE_TEXT = { preview: ["Preview & paint", "See the palette on a real design"], image: ["Image", "Replace the colours inside your picture"], video: ["Video", "Replace the colours inside your video"], logo: ["Brand & logo", "Change the name and style, paint it, download it"] };
 function setPage(page) {
   if (page === "palettes") page = "preview"; // old bookmarks
