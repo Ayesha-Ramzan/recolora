@@ -90,11 +90,52 @@ function segment(source, seeds, maxParts = 20) {
     const i = queue[head++], x = i % W;
     for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W]) if (j >= 0 && j < n && parts[j] === 255) { parts[j] = parts[i]; queue[tail++] = j; }
   }
+  // Smooth shading (a sky, a wall in soft light) splits into bands of colour. Bands that blend into each other
+  // without a real edge between them are one part.
+  let K = keep.length;
+  const jump = new Float64Array(K * K), along = new Uint32Array(K * K);
+  for (let i = 0; i < n; i++) for (const j of [i % W < W - 1 ? i + 1 : -1, i + W < n ? i + W : -1]) {
+    if (j < 0 || parts[i] === parts[j]) continue;
+    const a = Math.min(parts[i], parts[j]), b = Math.max(parts[i], parts[j]), e = Math.hypot(px[i * 3] - px[j * 3], px[i * 3 + 1] - px[j * 3 + 1], px[i * 3 + 2] - px[j * 3 + 2]);
+    jump[a * K + b] += e; along[a * K + b]++;
+  }
+  const root = Array.from({ length: K }, (_, k) => k), find = (k) => (root[k] === k ? k : (root[k] = find(root[k])));
+  const avg = keep.map(() => [0, 0, 0, 0]);
+  for (let i = 0; i < n; i++) { const A = avg[parts[i]]; A[0] += px[i * 3]; A[1] += px[i * 3 + 1]; A[2] += px[i * 3 + 2]; A[3]++; }
+  avg.forEach((A) => { A[0] /= A[3] || 1; A[1] /= A[3] || 1; A[2] /= A[3] || 1; });
+  // A band edge is a tiny step compared with how different the two bands are on average; a real edge is a big step.
+  const pairs = [];
+  for (let a = 0; a < K; a++) for (let b = a + 1; b < K; b++) {
+    if (along[a * K + b] < 12) continue;
+    const e = jump[a * K + b] / along[a * K + b], gap = Math.hypot(avg[a][0] - avg[b][0], avg[a][1] - avg[b][1], avg[a][2] - avg[b][2]);
+    if (e < .03 && e < gap * .4) pairs.push([e / gap, a, b]);
+  }
+  // Joined bands may drift only so far apart, so a long soft fade does not swallow the whole picture.
+  const lo = avg.map((A) => A.slice(0, 3)), hi = avg.map((A) => A.slice(0, 3));
+  pairs.sort((x, y) => x[0] - y[0]).forEach(([, a, b]) => {
+    const p = find(a), q = find(b); if (p === q) return;
+    const L = [0, 1, 2].map((c) => Math.min(lo[p][c], lo[q][c])), Hh = [0, 1, 2].map((c) => Math.max(hi[p][c], hi[q][c]));
+    if (Math.hypot(Hh[0] - L[0], Hh[1] - L[1], Hh[2] - L[2]) > .2) return;
+    root[q] = p; lo[p] = L; hi[p] = Hh;
+  });
+  const size = new Array(K).fill(0); for (let i = 0; i < n; i++) size[find(parts[i])]++;
+  const order = [...new Set(root.map((_, k) => find(k)))].sort((a, b) => size[b] - size[a]), merged = new Array(K);
+  root.forEach((_, k) => { merged[k] = order.indexOf(find(k)); });
+  for (let i = 0; i < n; i++) parts[i] = merged[parts[i]];
+  K = order.length; keep.length = K;
   // Each part's own average colour.
   const sum = keep.map(() => [0, 0, 0, 0]);
   for (let i = 0; i < n; i++) { const S_ = sum[parts[i]]; S_[0] += d[i * 4]; S_[1] += d[i * 4 + 1]; S_[2] += d[i * 4 + 2]; S_[3]++; }
   // Edge pixels are often a blend of two parts: give them a share of the neighbour's change too, so no old colour is left on the edge.
   const mean = sum.map((s) => shade([s[0] / (s[3] || 1) / 255, s[1] / (s[3] || 1) / 255, s[2] / (s[3] || 1) / 255]));
+  // Small details that joined a part (text, a face, lights) only follow it as far as their colour is close to it:
+  // yellow letters on a black wall stay yellow when the wall turns red.
+  const follow = new Uint8Array(n).fill(255);
+  for (let i = 0; i < n; i++) {
+    if (newId[comp[i]] >= 0) continue;
+    const m = mean[parts[i]], dd = (px[i * 3] - m[0]) ** 2 + (px[i * 3 + 1] - m[1]) ** 2 + (px[i * 3 + 2] - m[2]) ** 2;
+    follow[i] = Math.round(255 * Math.exp(-dd / .006));
+  }
   const alt = new Uint8Array(n).fill(255), share = new Uint8Array(n);
   for (let i = 0; i < n; i++) {
     const x = i % W, k = parts[i]; let other = 255;
@@ -105,17 +146,17 @@ function segment(source, seeds, maxParts = 20) {
   }
   const spots = deepest(parts, W, H, keep.length);
   const list = keep.map((_, k) => ({ id: k, from: hexOf(sum[k].slice(0, 3).map((v) => v / (sum[k][3] || 1))), share: spots[k].share, pin: spots[k].pin, to: null, range: 1 }));
-  return { W, H, parts, alt, share, list };
+  return { W, H, parts, alt, share, follow, list };
 }
 // The colour change of every part, as a picture the shader reads (128 means "no change").
 function partMap(seg, list, selected, clean) {
   const out = new Uint8Array(seg.W * seg.H * 4), delta = list.map((x) => { const a = rgb(x.from), b = rgb(x.to || x.from); return [0, 1, 2].map((i) => Math.round(128 + (b[i] - a[i]) / 255 * 127)); });
   const sel = clean || !selected ? -1 : selected.id;
   for (let i = 0; i < seg.parts.length; i++) {
-    const k = seg.parts[i], q = delta[k], a = seg.alt[i];
-    if (a === 255) { out[i * 4] = q[0]; out[i * 4 + 1] = q[1]; out[i * 4 + 2] = q[2]; out[i * 4 + 3] = k === sel ? 255 : 0; continue; }
+    const k = seg.parts[i], q = delta[k], a = seg.alt[i], f = seg.follow ? seg.follow[i] / 255 : 1;
+    if (a === 255) { for (let c = 0; c < 3; c++) out[i * 4 + c] = Math.round(128 + (q[c] - 128) * f); out[i * 4 + 3] = k === sel ? 255 : 0; continue; }
     const t = seg.share[i] / 255, o = delta[a];
-    for (let c = 0; c < 3; c++) out[i * 4 + c] = Math.round(q[c] * (1 - t) + o[c] * t);
+    for (let c = 0; c < 3; c++) out[i * 4 + c] = Math.round(128 + (q[c] * (1 - t) + o[c] * t - 128) * f);
     out[i * 4 + 3] = Math.round(255 * ((k === sel) * (1 - t) + (a === sel) * t));
   }
   return out;
