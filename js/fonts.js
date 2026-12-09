@@ -1,6 +1,6 @@
 "use strict";
-// Fonts: the fonts from the reference video, free logo fonts, and your own font files.
-// Loaded before app.js (the logo needs it), so nothing from app.js is used until a function is called.
+// Fonts: free fonts and your own font files, for the preview and My Page.
+// Loaded before app.js, so nothing from app.js is used until a function is called.
 (() => {
   const FREE = {
     "Luxury serif": ["Italiana", "Cormorant Garamond", "Bellefair", "Marcellus", "Forum", "Gloock", "Prata", "Playfair Display", "DM Serif Display", "Bodoni Moda", "Fraunces", "Castoro", "Cinzel", "Cinzel Decorative", "Yeseva One", "Rozha One"],
@@ -9,7 +9,7 @@
     "Clean modern": ["Tenor Sans", "Josefin Sans", "Outfit", "Urbanist", "Space Grotesk", "Montserrat", "Poppins"]
   };
   const ALL_FREE = Object.values(FREE).flat();
-  // The five names shown in the reference video. Their files are not shipped with the app: see the licence note.
+  // Five signature display fonts. Their files are not shipped with the app: see the licence note.
   const VIDEO = [
     { name: "Blore", like: "Gloock", licence: "Listed as free for personal use only. Commercial use needs a licence from the designer." },
     { name: "Fugi", like: "Forum", licence: "No official source found. Check who made it before using it." },
@@ -87,7 +87,7 @@
   const groupOfFont = (name) => Object.keys(FREE).find((g) => FREE[g].includes(name));
   // Every row of the list: what it is called, and which font it really puts on the page.
   function rows() {
-    const video = VIDEO.map((v) => ({ id: v.name, group: "From your video", font: own(v.name) ? v.name : v.like, video: v, hint: own(v.name) ? "your file" : `similar: ${v.like}` }));
+    const video = VIDEO.map((v) => ({ id: v.name, group: "Signature", font: own(v.name) ? v.name : v.like, video: v, hint: own(v.name) ? "your file" : `similar: ${v.like}` }));
     const others = mine.filter((f) => !VIDEO.some((v) => v.name === f.name)).map((f) => ({ id: f.name, group: "My fonts", font: f.name, mine: true, hint: "your file" }));
     return [...video, ...others, ...Object.entries(FREE).flatMap(([group, list]) => list.map((n) => ({ id: n, group, font: n, hint: "free" })))];
   }
@@ -120,9 +120,8 @@
     if (row) { brand.font = row.font; brand.fontRow = row.id; } else { delete brand.font; delete brand.fontRow; }
     saveBrand(); paintStage();
     window.Lab?.fontChanged();
-    if (S.page === "logo") renderStage();
     mark(); window.Dock?.refresh();
-    toast(row ? `${row.id} added${brand.own && S.page === "logo" ? " (your logo is a picture, so it keeps its own letters)" : ""}` : "Font removed", 2200);
+    toast(row ? `${row.id} added` : "Font removed", 2200);
   }
 
   // ----- The Font button of the side panel: every font in one vertical list -----
@@ -152,7 +151,6 @@
     document.querySelectorAll(".font-row").forEach((x) => { const on = x.dataset.font === now?.id; x.classList.toggle("on", on); x.querySelector(".font-pick").setAttribute("aria-pressed", on); });
     const note = document.querySelector(".font-note"); if (!note) return;
     note.textContent = now ? `Added: ${now.id}${now.id !== now.font ? ` (shown with ${now.font})` : ""}.${headingsOnly(now.font) ? " This style goes on headings only." : ""}${now.video ? " " + now.video.licence : ""}` : "No font added yet.";
-    if (S.page === "image" || S.page === "video") note.textContent += ` Text inside your ${S.page === "image" ? "picture" : "video"} file does not change.`;
     const remove = document.querySelector(".font-remove"); if (remove) remove.disabled = !now;
   }
   function sideList() {
@@ -165,7 +163,7 @@
       holder.replaceChildren(shown.length ? list(shown) : el("p", "font-empty", "No fonts here yet. Use “Import my font”."));
       mark();
     };
-    ["All", "From your video", ...Object.keys(FREE), "My fonts"].forEach((g) => { const b = button(g, () => { state.group = g; chips.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b)); fill(); }, "chip"); b.setAttribute("aria-pressed", state.group === g); chips.append(b); });
+    ["All", "Signature", ...Object.keys(FREE), "My fonts"].forEach((g) => { const b = button(g, () => { state.group = g; chips.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b)); fill(); }, "chip"); b.setAttribute("aria-pressed", state.group === g); chips.append(b); });
     box.append(bar, el("p", "font-note"), chips, holder); fill();
     queueMicrotask(mark);
     return box;

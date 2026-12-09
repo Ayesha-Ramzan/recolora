@@ -1,7 +1,7 @@
 <h1 align="center">◈ Recolora</h1>
 
 <p align="center"><b>Recolour your world.</b><br>
-Find a palette you love, then see it at work on real designs, your pictures, videos, logos and your own code.</p>
+Find a palette you love, then see it at work on real designs and on your own code.</p>
 
 <p align="center"><a href="https://recolora.vercel.app"><b>Open the live app → recolora.vercel.app</b></a></p>
 
@@ -19,9 +19,6 @@ Find a palette you love, then see it at work on real designs, your pictures, vid
 | Studio | What it does |
 |---|---|
 | **Preview** | Try a palette on a website, landing page, mobile app or thumbnail, and paint single parts |
-| **Image** | Finds the parts of your picture, numbers them, and recolours them one by one |
-| **Video** | Replaces the colours inside your video and records the new one (WebM) |
-| **Logo** | Sample brand logos or your own, downloadable as PNG or SVG |
 | **My Page** | Practise on a copy of your own HTML, CSS and JS with hover editing, then download it |
 | **Colour Book** | 1,100+ colours and 240+ palettes, each with a name and number |
 
@@ -30,9 +27,9 @@ Find a palette you love, then see it at work on real designs, your pictures, vid
 ## Tools
 
 - **Palettes**: light luxury combinations of 2 to 6 colours, a colour wheel, favourites and readability checks
-- **Font**: logo fonts in a list, each shown in its own style. Click one to add or replace it on the designs, logo and My Page
-- **Size**: desktop, tablet, mobile, landscape, portrait and square; pictures and videos fit without being cut
-- **Paint part, swipe, original and current colours, favourites, download** from the toolbar
+- **Font**: free fonts in a list, each shown in its own style. Click one to add or replace it on the designs and My Page
+- **Size**: desktop, tablet, mobile, landscape, portrait and square
+- **Paint part, swipe, original and current colours, favourites, download** from the tools in the left rail
 - **Export**: CSS variables, Tailwind, JSON or a hex list
 
 ## Run it
@@ -50,7 +47,7 @@ Then open `index.html` in a modern browser (tested in Google Chrome).
 
 - Your imported files stay in your browser. Your original files are never changed.
 - The free fonts come from Google Fonts, so they need an internet connection. Everything else works offline.
-- The five fonts listed under "From your video" are shown with similar free fonts. Add your own licensed file to use the real one.
+- The five fonts listed under "Signature" are shown with similar free fonts. Add your own licensed file to use the real one.
 - Colour names and numbers belong to this app; they are not official Pantone codes.
 
 ## Project layout

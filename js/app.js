@@ -156,15 +156,6 @@ function show(p, ctx) {
   if (S.variantsFor !== p.key && !S.variants.some((v) => v.key === p.key)) { S.variantsFor = null; S.variants = []; }
   renderMain(); markCurrent();
   if (S.page === "lab") window.Lab?.usePalette();
-  paletteToMedia(p);
-}
-// Your own picture or video takes the palette too: dark parts get its dark colours, light parts its light ones.
-function paletteToMedia(p) {
-  const m = window.activeMedia;
-  if (!["image", "video"].includes(S.page) || !m?.box.isConnected || !m.state.colours?.length) return;
-  const pal = [...new Set(Object.values(p.roles))].sort((a, b) => lum(a) - lum(b)), parts = m.state.colours.map((x, i) => [i, lum(x.from)]).sort((a, b) => a[1] - b[1]), out = [];
-  parts.forEach(([i], r) => { out[i] = pal[Math.round(r / Math.max(1, parts.length - 1) * (pal.length - 1))]; });
-  m.panel.arrange(out);
 }
 function markCurrent() {
   document.querySelectorAll(".pal").forEach((el) => el.toggleAttribute("aria-current", !!S.cur && el.dataset.key === S.cur.key));
@@ -258,14 +249,11 @@ function renderStage() {
 const undoStack = [];
 let shownView = null;
 const partOf = (el) => (el instanceof Element && $("stage").contains(el)) ? el.closest("[data-part]") : null;
-// The video or picture whose colours are being replaced right now, if any.
-const media = () => (["video", "image"].includes(S.page) && window.activeMedia?.box.isConnected ? window.activeMedia : null);
 // "Paint a part" lists whatever can be painted on the current page.
 function fillParts() {
-  const select = $("apply-to"), before = select.value, m = media();
+  const select = $("apply-to"), before = select.value;
   let list;
   if (S.page === "lab") list = window.Lab?.parts() || [];
-  else if (m) list = (m.state.colours || []).map((x, i) => [String(i), `${i ? "" : "Background: "}${Book.info(x.from).name} ${x.from}${x.to ? " → " + x.to : ""}`]);
   else list = [...new Set([...$("stage").querySelectorAll("[data-part]")].map((e) => e.dataset.part))].map((n) => [n, n]);
   select.innerHTML = list.length ? list.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join("") : `<option value="">${S.page === "lab" ? "Import your code first" : "Nothing to paint yet"}</option>`;
   if (list.some(([v]) => v === before)) select.value = before;
@@ -281,7 +269,6 @@ function paint(el, hex, mode = S.mode) {
 }
 function undo() {
   if (S.page === "lab") return window.Lab.undo();
-  if (media()) return media().panel.undo();
   const u = undoStack.pop(); if (!u) return;
   u.el.style.cssText = u.css;
   if (u.pbg === undefined) delete u.el.dataset.pbg; else u.el.dataset.pbg = u.pbg;
@@ -297,7 +284,7 @@ function mixLines() {
   });
 }
 function syncPaintUi() {
-  const m = media(), can = S.page === "lab" ? !!window.Lab?.canUndo() : m ? m.panel.canUndo() : !!undoStack.length;
+  const can = S.page === "lab" ? !!window.Lab?.canUndo() : !!undoStack.length;
   $("undo").disabled = !can; $("reset-paint").disabled = !can;
   $("bucket").classList.toggle("empty", !S.bucket);
   $("apply-btn").disabled = S.compare;
@@ -367,7 +354,7 @@ const fitsShade = (p) => S.shade === "either" || p.mode === S.shade;
 const colourFits = (hex) => S.shade === "either" || (rgb2hsl(hex)[2] >= .5) === (S.shade === "light");
 
 // ================= Library =================
-const LIB_CHIPS = ["all", "luxury", "website", "video", "brand", "explore", "light", "dark", ...MOODS.filter((m) => m !== "luxury")];
+const LIB_CHIPS = ["all", "luxury", "website", "brand", "explore", "light", "dark", ...MOODS.filter((m) => m !== "luxury")];
 function renderLibrary(body) {
   const q = S.lib.q.trim().toLowerCase(), f = S.lib.filter;
   const items = ALL.filter((p) => (f === "all" || p.section.toLowerCase() === f || p.mode === f || (f !== "luxury" && p.moods.includes(f))) &&
@@ -646,13 +633,12 @@ const setMode = (m) => { S.mode = m; $("mode-fill").setAttribute("aria-pressed",
 $("mode-fill").onclick = () => setMode("fill");
 $("mode-text").onclick = () => setMode("text");
 $("undo").onclick = undo;
-$("reset-paint").onclick = () => { if (S.page === "lab") return window.Lab.resetPaint(); if (media()) return media().panel.reset(); window.Dock?.reset(); renderStage(); toast("Preview reset to the palette"); };
+$("reset-paint").onclick = () => { if (S.page === "lab") return window.Lab.resetPaint(); window.Dock?.reset(); renderStage(); toast("Preview reset to the palette"); };
 $("apply-btn").onclick = () => {
   if (!S.bucket) return toast("First pick a colour for the bucket.");
-  const name = $("apply-to").value, m = media();
+  const name = $("apply-to").value;
   if (!name) return toast($("apply-to").selectedOptions[0]?.textContent || "Nothing to paint yet");
   if (S.page === "lab") return window.Lab.paintPart(name);
-  if (m) return m.panel.replace(m.state.colours[Number(name)], S.bucket);
   $("stage").querySelectorAll("[data-part]").forEach((el) => { if (el.dataset.part === name) paint(el, S.bucket); });
 };
 
@@ -732,9 +718,6 @@ async function importColours(files) {
 // Each page imports only its own kind of file.
 const IMPORTS = {
   preview: { label: "Colours", accept: ".json,.css,.txt", ok: (f) => /\.(json|css|txt)$/i.test(f.name), only: "colour files (JSON, CSS, TXT)" },
-  image: { label: "Image", accept: "image/*", ok: (f) => f.type.startsWith("image/"), only: "pictures" },
-  video: { label: "Video", accept: "video/*", ok: (f) => f.type.startsWith("video/"), only: "videos" },
-  logo: { label: "Logo", accept: "image/*", ok: (f) => f.type.startsWith("image/"), only: "a logo picture" },
   lab: { label: "Code", accept: ".html,.htm,.css,.js,.mjs", ok: (f) => /\.(html?|css|m?js)$/i.test(f.name), only: "code (HTML, CSS, JS)" }
 };
 IMPORTS.book = IMPORTS.preview;
@@ -745,9 +728,6 @@ function importFiles(files, kind) {
   const mine = files.filter(rule.ok);
   if (!mine.length) return toast(`This page takes only ${rule.only}.`);
   if (S.page === "lab") return window.Lab.importCode(mine);
-  if (S.page === "image") { setPicture(mine[0]); return renderStage(); }
-  if (S.page === "video") { setClip(mine[0]); return renderStage(); }
-  if (S.page === "logo") return setLogo(mine[0], renderStage);
   importColours(mine);
 }
 function labelImport() {
@@ -812,15 +792,15 @@ $("diamond").onclick = () => {
 setNav(navClosed);
 
 // ================= Pages =================
-const PAGES = ["home", "book", "preview", "logo", "lab"];
-const STAGE_TEXT = { preview: ["Preview & paint", "See the palette on a real design"], image: ["Image", "Replace the colours inside your picture"], video: ["Video", "Replace the colours inside your video"], logo: ["Brand & logo", "Change the name and style, paint it, download it"] };
+const PAGES = ["home", "book", "preview", "lab"];
+const STAGE_TEXT = { preview: ["Preview & paint", "See the palette on a real design"] };
 function setPage(page) {
   if (page === "palettes") page = "preview"; // old bookmarks
   if (page === "fonts") { page = "preview"; S.tab = "fonts"; renderSide(); } // fonts now live in the side panel
   if (!PAGES.includes(page)) page = "home";
   S.page = page; store.set("pl3-page", page); document.body.dataset.page = page;
   if (location.hash !== "#" + page) location.hash = page;
-  const studio = ["preview", "image", "video", "logo"].includes(page);
+  const studio = page === "preview";
   $("view-home").hidden = page !== "home";
   document.querySelector(".hero").hidden = ["home", "book", "lab"].includes(page);
   $("view-book").hidden = page !== "book";
@@ -830,7 +810,7 @@ function setPage(page) {
   $("check-sec").hidden = page !== "preview";
   $("stage").closest(".sec").hidden = !studio;
   if (studio) {
-    const view = { video: "video", logo: "brand", image: "image" }[page] || S.design;
+    const view = S.design;
     [$("stage-title").textContent, $("stage-sub").textContent] = STAGE_TEXT[page];
     if (page !== "preview") S.compare = false;
     S.view = view;

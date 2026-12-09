@@ -355,7 +355,7 @@
       while (from.length && to.length > 1 && from[0] === to[0]) { from.shift(); to.shift(); }
       return tag.replace(url, () => "../".repeat(from.length) + to.join("/"));
     };
-    return html.replace(LINK, fix("href")).replace(/<script\b[^>]*>/gi, fix("src"));
+    return html.replace(LINK, fix("href")).replace(/<script\b[^>]*>/gi, fix("src")).replace(/<a\b[^>]*>/gi, fix("href"));
   }
   // Files as downloaded: your own names and folders, with the new colours.
   function outputs() {
@@ -474,10 +474,11 @@
   // New files replace the old files of the same kind; the other kinds stay.
   function add(list, replaceAll = false) {
     if (L.sample) { replaceAll = true; L.sample = false; }
-    const kinds = new Set(list.map((f) => kindOf(f.name)));
-    L.files = (replaceAll ? [] : L.files.filter((f) => !kinds.has(kindOf(f.name)))).concat(list);
+    // Files with the same name are replaced; the rest of your app stays, with the colours you already chose.
+    const names = new Set(list.map((f) => f.name));
+    L.files = (replaceAll ? [] : L.files.filter((f) => !names.has(f.name))).concat(list);
     if (!file(L.page)) L.page = "";
-    editing = ""; allPages = false; reset(); refresh();
+    editing = ""; allPages = false; if (replaceAll) reset(); refresh();
   }
   async function importCode(files, folder = false) {
     const list = []; let skipped = 0, size = 0;
@@ -535,8 +536,44 @@
         map[c.key] = Math.abs(diff) < .04 ? slots[i] : mix(slots[i], diff > 0 ? "#FFFFFF" : "#000000", Math.min(.8, Math.abs(diff) * 1.6));
       });
       L.map = map; L.over = L.over.filter((o) => o.page);
+      keepReadable();
     }
     refresh(); if (!quiet) toast(`“${S.cur.name}” applied to your app`);
+  }
+  // Text and its background, as written in your files: [selector or "", text colour, background colour].
+  function pairs() {
+    const vars = {}, out = [], blocks = [];
+    const first = (v, prop) => { let k; v = v.replace(/var\(\s*(--[\w-]+)[^)]*\)/g, (a, n) => vars[n] || a); swapValue(v, prop, (key) => { k ??= key; }); return k; };
+    const decls = (body) => Object.fromEntries(body.split(";").map((d) => d.match(/^\s*([-\w]+)\s*:([\s\S]*)$/)).filter(Boolean).map((m) => [m[1].toLowerCase(), m[2]]));
+    const css = (t) => { for (const m of t.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]*)\{([^{}]*)\}/g)) blocks.push([m[1].trim(), decls(m[2])]); };
+    L.files.forEach((f) => {
+      const k = kindOf(f.name);
+      if (k === "css") css(f.text);
+      if (k === "html") {
+        for (const m of f.text.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)) css(m[1]);
+        for (const m of f.text.matchAll(/\sstyle\s*=\s*(["'])([\s\S]*?)\1/gi)) blocks.push(["", decls(m[2])]);
+      }
+    });
+    blocks.forEach(([, d]) => Object.entries(d).forEach(([n, v]) => { if (n.startsWith("--")) vars[n] = v; }));
+    let ground;
+    blocks.forEach(([sel, d]) => { const bg = d["background-color"] || d.background; if (bg && /^(html|body|:root)\b/i.test(sel)) ground = first(bg, "background") || ground; });
+    blocks.forEach(([sel, d]) => {
+      if (!d.color || /^@/.test(sel)) return;
+      const t = first(d.color, "color"), bg = d["background-color"] || d.background, b = (bg && first(bg, "background")) || ground;
+      if (t && b) out.push([sel, t, b]);
+    });
+    return out;
+  }
+  // After a palette: text that would vanish into its new background is made readable again.
+  function keepReadable() {
+    const bgKeys = new Set(scan().filter((c) => c.bg).map((c) => c.key));
+    pairs().forEach(([sel, t, b]) => {
+      const nt = L.map[t] || t, nb = L.map[b] || b;
+      if (ratio(nt, nb) >= 4.5) return;
+      const good = fixContrast(nt, nb).toUpperCase();
+      if (sel && safeSelector(sel)) { L.over = L.over.filter((o) => !(!o.page && o.sel === sel && o.prop === "color")); L.over.push({ page: "", sel, prop: "color", color: good, label: "Readable text" }); }
+      else if (!bgKeys.has(t)) L.map[t] = good;
+    });
   }
   let pageParts = [], pageFound = [];
   const safeSelector = (s) => typeof s === "string" && s.length <= 600 && !/[{}<;@]/.test(s);
@@ -616,11 +653,11 @@
       while (file(name)) name = DEF[kind].replace(".", `-${n++}.`);
       L.files.push(f = { name, text }); editing = name;
     } else f.text = text;
-    reset(); refresh(); toast(`${f.name} saved in the practice copy`);
+    refresh(); toast(`${f.name} saved in the practice copy`);
   };
   $("lab-copy-code").onclick = () => { const o = outputs().find(([n]) => n === editing); if (o) copy(o[1], "Recoloured code copied"); };
   $("lab-dl-file").onclick = () => { const o = outputs().find(([n]) => n === editing); if (o) download(base(o[0]), o[1]); };
-  $("lab-remove").onclick = () => { L.files = L.files.filter((f) => f.name !== editing); editing = ""; reset(); refresh(); };
+  $("lab-remove").onclick = () => { const gone = editing; L.files = L.files.filter((f) => f.name !== gone); L.over = L.over.filter((o) => o.page !== gone); if (L.page === gone) L.page = ""; editing = ""; refresh(); };
 
   window.Lab = {
     redraw: () => { if (L.files.length) renderPreview(); },

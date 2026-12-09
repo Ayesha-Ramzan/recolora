@@ -78,14 +78,11 @@
   }
 
   const inLab = () => S.page === "lab";
-  const mediaNow = () => (["video", "image"].includes(S.page) && window.activeMedia?.box.isConnected ? window.activeMedia : null);
+  
   const paletteColours = () => [...new Set([S.cur.roles.primary, S.cur.roles.accent, S.cur.roles.text, S.cur.roles.bg, S.cur.roles.surface])];
 
   // Every thing that can be coloured here, in one shape.
   function items() {
-    const m = mediaNow();
-    if (m) return [["Parts in your " + (S.page === "video" ? "video" : "picture"), (m.state.colours || []).map((x, i) => ({ name: `${i + 1}. ${Book.info(x.from).name}`, now: x.to || x.from, changed: !!x.to, part: x,
-      set: (hex) => m.panel.replace(x, hex), clear: () => m.panel.clear(x), focus: (on) => m.panel.select(on ? x : null) }))]];
     const feature = (f) => {
       const now = inLab() ? window.Lab.featureColour(f[0]) : own[key()]?.[f[0]];
       return { name: f[1], now, changed: !!now,
@@ -100,14 +97,16 @@
     }
     if (inLab()) return Object.entries(FEATURES).map(([group, list]) => [group, list.filter((f) => window.Lab.has(f[0])).map(feature)]).filter(([, list]) => list.length);
     const effects = S.page === "preview" ? Object.values(FEATURES).flat().filter((f) => EFFECTS.includes(f[0]) && onStage(need(f))).map(feature) : [];
-    return [["Parts in this " + ({ image: "picture", video: "video", logo: "brand" }[S.page] || "design"), stageParts()], ["Effects", effects]].filter(([, list]) => list.length);
+    return [["Parts in this design", stageParts()], ["Effects", effects]].filter(([, list]) => list.length);
   }
 
   // ---------- Frame ----------
   const dock = document.createElement("nav"); dock.className = "dock"; dock.setAttribute("aria-label", "Tools");
   const drawer = document.createElement("section"); drawer.className = "drawer"; drawer.hidden = true;
   drawer.innerHTML = `<div class="drawer-grip" title="Drag to resize"></div><header><h3></h3><button class="mini-btn" type="button">✕ Close</button></header><div class="drawer-body"></div>`;
-  document.body.append(drawer, dock);
+  // The tools sit in the left rail, under the pages.
+  document.body.append(drawer);
+  const rail = document.querySelector(".rail"); rail.querySelector(".spacer").before(Object.assign(document.createElement("span"), { className: "rail-label tools-label", textContent: "Tools" }), dock);
   const body = drawer.querySelector(".drawer-body"), title = drawer.querySelector("h3");
   let open = "";
   const TOOLS = [["size", "⛶", "Size"], ["paint", "🖌", "Paint part"], ["import", "⤒", "Import"], ["download", "⤓", "Download"], ["original", "◐", "Original colours"],
@@ -121,11 +120,10 @@
   // [id, icon, name, shape, screen width]
   const SIZES = [["original", "⛶", "Original", null, null], ["desktop", "🖥", "Desktop", 16 / 10, null], ["tablet", "▭", "Tablet", 3 / 4, 820], ["mobile", "📱", "Mobile", 390 / 844, 390],
     ["landscape", "▬", "Landscape", 16 / 9, null], ["portrait", "▮", "Portrait", 9 / 16, null], ["square", "■", "Square", 1, null]];
-  const sizes = { web: "original", image: "original", video: "original", logo: "original", ...store.get("pl3-size", {}) };
-  const kind = () => (["image", "video", "logo"].includes(S.page) ? S.page : "web");
+  const sizes = { web: "original", ...store.get("pl3-size", {}) };
+  const kind = () => "web";
   const sizeOf = () => SIZES.find((x) => x[0] === sizes[kind()]) || SIZES[0];
-  const shapeRatio = () => (kind() === "web" ? null : sizeOf()[3]);
-  function setSize(id) { sizes[kind()] = id; store.set("pl3-size", sizes); markSizes(); fitSize(); window.activeMedia?.redraw?.(); if (open === "size") render(); }
+    function setSize(id) { sizes[kind()] = id; store.set("pl3-size", sizes); markSizes(); fitSize(); if (open === "size") render(); }
   function markSizes() { const b = dock.querySelector('[data-tool="size"] span'); if (b) b.innerHTML = `Size<small>${sizeOf()[2]}</small>`; }
   function sizePage() {
     const now = sizes[kind()];
@@ -135,19 +133,9 @@
       b.onclick = () => setSize(id); body.append(b); }); };
     group("Screens", ["original", "desktop", "tablet", "mobile"]);
     group("Shapes", ["landscape", "portrait", "square"]);
-    if (kind() === "image" || kind() === "video") {
-      const what = kind() === "video" ? "video" : "picture";
-      body.append(heading(`How your ${what} sits in the size`));
-      [[false, `Fit the whole ${what}`, "nothing is cut"], [true, "Fill the size", "edges are cut"]].forEach(([v, label, hint]) => {
-        const b = document.createElement("button"); b.type = "button"; b.className = "act size-opt"; b.setAttribute("aria-pressed", !!sizes.fill === v);
-        b.innerHTML = `<span>${label}</span><small>${hint}</small>`;
-        b.onclick = () => { sizes.fill = v; store.set("pl3-size", sizes); fitSize(); window.activeMedia?.redraw?.(); render(); }; body.append(b);
-      });
-    }
   }
   // Shape the preview: the chosen size, or the file's own shape.
   function fitSize() {
-    const k = kind();
     const [id, , , shape, screen] = sizeOf(), set = (el, p, v) => el.style.setProperty(p, v, "important");
     if (S.page === "lab") {
       const f = $("lab-frame"), room = $("lab-wrap").clientWidth || innerWidth, tall = innerHeight - 22;
@@ -158,31 +146,18 @@
       return;
     }
     const root = $("stage").firstElementChild; if (!root || S.compare) return;
-    const box = k === "video" ? root.querySelector(".video") : k === "image" ? root.querySelector(".i-frame") : root;
-    if (!box) return;
+    const box = root;
     ["width", "height", "min-height", "max-width", "margin-left", "margin-right", "aspect-ratio"].forEach((p) => box.style.removeProperty(p));
     ["width", "height", "min-height", "overflow"].forEach((p) => root.style.removeProperty(p));
     root.style.removeProperty("max-width"); root.style.removeProperty("margin"); root.classList.remove("narrow", "mid");
     const room = $("stage").clientWidth;
     if (!room) return;
-    if (k === "web") {
-      if (screen) { set(root, "max-width", screen + "px"); set(root, "margin", "0 auto"); }
-      else if (shape && id !== "desktop") {
-        const tall = innerHeight - 24, w = Math.min(room, Math.max(240, tall * shape));
-        set(root, "width", w + "px"); set(root, "max-width", "100%"); set(root, "margin", "0 auto"); set(root, "height", w / shape + "px"); set(root, "min-height", "0px"); set(root, "overflow", "auto");
-      }
-    } else {
-      let ratio = shapeRatio();
-      if (!ratio && k === "video" && videoState.url) { const v = root.querySelector("video"); if (v?.videoWidth) ratio = v.videoWidth / v.videoHeight; }
-      if (!ratio && k === "image" && imageState.url) { const c = root.querySelector(".i-own canvas"); if (c?.width > 1 && c.dataset.full) ratio = Number(c.dataset.full); }
-      if (ratio) {
-        const tall = innerHeight - (k === "logo" ? 24 : 70), w = Math.min(room, Math.max(240, tall * ratio));
-        set(box, "width", w + "px"); set(box, "max-width", "100%"); set(box, "margin-left", "auto"); set(box, "margin-right", "auto");
-        set(box, k === "logo" ? "min-height" : "height", w / ratio + "px");
-        if (k !== "logo") { set(box, "min-height", "0px"); set(box, "aspect-ratio", "auto"); }
-      }
+    if (screen) { set(root, "max-width", screen + "px"); set(root, "margin", "0 auto"); }
+    else if (shape && id !== "desktop") {
+      const tall = innerHeight - 24, w = Math.min(room, Math.max(240, tall * shape));
+      set(root, "width", w + "px"); set(root, "max-width", "100%"); set(root, "margin", "0 auto"); set(root, "height", w / shape + "px"); set(root, "min-height", "0px"); set(root, "overflow", "auto");
     }
-    const width = (k === "web" || k === "logo" ? root : box).offsetWidth;
+    const width = root.offsetWidth;
     root.classList.toggle("narrow", width < 560); root.classList.toggle("mid", width >= 560 && width < 900);
   }
   let lastRoom = 0;
@@ -324,22 +299,13 @@
   function importPage() {
     const lab = (k) => click(`[data-imp="${k}"]`);
     if (inLab()) return actions([["⤒ Import HTML", lab("html")], ["⤒ Import CSS", lab("css")], ["⤒ Import JS", lab("js")], ["⤒ Import many files", lab("all")], ["⤒ Import full folder", lab("folder")]]);
-    const label = { video: "video", image: "image", logo: "logo picture" }[S.page];
-    if (label) return actions([[`⤒ Import ${label}`, click(".rail .import")]]);
     actions([["⤒ Import colours from a file", click('.hero [data-import="colours"]')]]);
   }
   // Download what you have built on this page.
   const fileName = (name, fallback) => slug((name || fallback).replace(/\.[^.]+$/, ""));
   const saveCanvas = (canvas, name, type = "image/png") => canvas.toBlob((b) => { if (b) { download(name, b); toast(`${name} saved`); } }, type, .94);
-  function saveShot(canvas, name, type) {
-    window.activeMedia?.redraw?.();
-    const c = document.createElement("canvas"); c.width = canvas.width; c.height = canvas.height; const g = c.getContext("2d");
-    if (type === "image/jpeg") { g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); }
-    g.drawImage(canvas, 0, 0); saveCanvas(c, name, type);
-  }
   function colourText() {
-    const m = mediaNow();
-    const list = inLab() ? window.Lab.current() : m ? (m.state.colours || []).map((x) => x.to || x.from) : Object.values(S.cur.roles);
+    const list = inLab() ? window.Lab.current() : Object.values(S.cur.roles);
     download("my-colours.txt", [...new Set(list)].map((h) => { const c = Book.info(h); return `${c.name}\t${c.no || "custom"}\t${h}`; }).join("\n") + "\n");
   }
   // A copy of a preview that keeps its look outside the app: every style is written onto the element.
@@ -373,13 +339,6 @@
     // The chosen font has to travel inside the picture.
     window.Fonts.embed(brand.font, el.textContent).then(save).catch(() => { toast("The font could not be packed into the picture (no internet?).", 3500); save(""); });
   }
-  function sampleSvg() {
-    const el = $("stage").querySelector(".i-sample"), c = frozen(el);
-    c.setAttribute("xmlns", "http://www.w3.org/2000/svg"); c.setAttribute("width", 1600); c.setAttribute("height", 1000);
-    ["position", "width", "height"].forEach((k) => c.style.removeProperty(k));
-    const r = window.Dock.ratio(); if (r) { c.setAttribute("height", Math.round(1600 / r)); c.setAttribute("preserveAspectRatio", "xMidYMid slice"); }
-    return new XMLSerializer().serializeToString(c);
-  }
   function downloadPage() {
     const one = (label, run, off) => actions([[label, run, off]]);
     const size = (w, h) => (w && h ? ` (${w} × ${h})` : "");
@@ -390,21 +349,6 @@
       if (n.html) one(`⤓ Download HTML file${n.html > 1 ? "s" : ""}`, click('[data-dlk="html"]'));
       one("⤓ Download full folder (.zip)", click("#lab-zip"));
       return;
-    }
-    if (S.page === "image") {
-      const c = $("stage").querySelector(".i-own canvas");
-      if (imageState.url) return one(`⤓ Download image${size(c.width, c.height)}`, () => (window.activeMedia?.redraw?.(true), saveShot(c, fileName(imageState.name, "image") + "-recoloured.png", "image/png")));
-      const r = window.Dock.ratio(), w = 1600, h = r ? Math.round(w / r) : 1000;
-      return one(`⤓ Download image${size(w, h)}`, () => svgToPng(sampleSvg(), w, h, "sample-picture.png"));
-    }
-    if (S.page === "video") {
-      if (!videoState.url) return body.append(note("Import your video first."));
-      const c = $("stage").querySelector(".v-own canvas");
-      return one(`⤓ Download video${size(c.width, c.height)}`, click("#stage .v-save"));
-    }
-    if (S.page === "logo") {
-      const img = $("stage").querySelector(".br-logo img");
-      return one(`⤓ Download logo${brand.own ? size(img?.naturalWidth, img?.naturalHeight) : size(1040, 540)}`, click('#stage [data-logodl="png"]'));
     }
     const el = $("stage").firstElementChild;
     one(`⤓ Download design${size(el.offsetWidth * 2, el.offsetHeight * 2)}`, designPng);
@@ -421,15 +365,11 @@
     });
   }
   function originalPage() {
-    const m = mediaNow();
     if (inLab()) return colourList(window.Lab.originals().map((h) => [h]), "Import your code to see its original colours.");
-    if (m) return colourList((m.state.colours || []).map((x) => [x.from]), "Still reading the colours…");
     colourList(S.cur.colors.map((h) => [h]), "No colours.");
   }
   function currentPage() {
-    const m = mediaNow();
     if (inLab()) return colourList(window.Lab.current().map((h) => [h]), "Import your code to see the colours in use.");
-    if (m) return colourList((m.state.colours || []).map((x) => [x.to || x.from, x.to ? "was " + x.from : ""]), "Still reading the colours…");
     const list = Object.entries(S.cur.roles).map(([k, h]) => [h, ROLE_NAMES[k]]);
     Object.entries(own[key()] || {}).forEach(([k, v]) => list.push(k.startsWith("part:") ? [v.hex, k.slice(5)] : [v, Object.values(FEATURES).flat().find((f) => f[0] === k)?.[1] || k]));
     $("stage").querySelectorAll("[data-pbg],[data-pfg]").forEach((el) => { [el.dataset.pbg, el.dataset.pfg].forEach((h) => { if (h) list.push([h.toUpperCase(), el.dataset.part]); }); });
@@ -437,9 +377,7 @@
   }
   // Swipe: the colours you already have change places with each other.
   function positions() {
-    const m = mediaNow();
     if (inLab()) return window.Lab.positions();
-    if (m) { const list = m.state.colours || []; return { list: list.map((x, i) => [i ? `Colour ${i + 1}` : "Background", x.to || x.from]), apply: (c) => m.panel.arrange(c) }; }
     const keys = Object.keys(ROLE_NAMES);
     return { list: keys.map((k) => [ROLE_NAMES[k], S.cur.roles[k]]), apply: (c) => show(edited(S.cur, Object.fromEntries(keys.map((k, i) => [k, c[i]])))) };
   }
@@ -484,9 +422,8 @@
   }
   // Everything coloured right now, ready to keep.
   function snapshot() {
-    const m = mediaNow(); let colours = [], roles = null, extra = {};
+    let colours = [], roles = null, extra = {};
     if (inLab()) { colours = window.Lab.current(); extra = { lab: window.Lab.snapshot() }; }
-    else if (m) { colours = (m.state.colours || []).map((x) => x.to || x.from); extra = { media: S.page, swaps: (m.state.colours || []).filter((x) => x.to).map((x) => [x.from, x.to]) }; }
     else {
       roles = { ...S.cur.roles };
       const set = own[key()] || {};
@@ -502,20 +439,16 @@
   function keepCurrent() {
     const s = snapshot();
     if (!s) return toast(inLab() ? "Import your code first." : "No colours to save yet.");
-    const id = "fav::" + S.page + s.colours.join("") + Object.values(s.roles).join("") + JSON.stringify(s.extra.feat || s.extra.swaps || s.extra.lab || "");
+    const id = "fav::" + S.page + s.colours.join("") + Object.values(s.roles).join("") + JSON.stringify(s.extra.feat || s.extra.lab || "");
     if (S.likes.some((p) => p.key === id)) return toast("These colours are already in Favourites.");
-    const where = { lab: "My Page", image: "Image", video: "Video", logo: "Logo" }[S.page] || "Preview";
+    const where = S.page === "lab" ? "My Page" : "Preview";
     const n = S.likes.filter((p) => String(p.key).startsWith("fav::")).length + 1;
     S.likes.push({ key: id, section: "Explore", use: `Saved from ${where}`, name: `My colours ${n}`, mode: lum(s.roles.bg) < .2 ? "dark" : "light", moods: [], roles: s.roles, colors: s.colours, why: "Colours you saved.", ...s.extra });
     saveLists(); updatePickCount(); if (S.tab === "picks") renderSide(); toast(`Saved as “My colours ${n}” in Favourites`);
   }
   // Put a favourite back, with the single changes it was saved with.
   function useFavourite(p) {
-    if (p.media) {
-      const m = mediaNow();
-      if (!m || S.page !== p.media) return toast(`Open your ${p.media} on the ${p.media} page, then choose this again.`);
-      const swaps = new Map(p.swaps); return m.panel.arrange((m.state.colours || []).map((x) => swaps.get(x.from) || x.from));
-    }
+    if (p.media) return toast("This favourite came from a picture or video, which Recolora no longer edits.");
     show(p, S.likes);
     if (p.lab && inLab()) window.Lab.restore(p.lab);
     else if (inLab()) window.Lab.usePalette();
@@ -591,7 +524,7 @@
   const grip = drawer.querySelector(".drawer-grip");
   const width = (w) => { w = Math.max(260, Math.min(560, w)); document.body.style.setProperty("--drawer", w + "px"); store.set("pl3-drawer-w", w); };
   width(store.get("pl3-drawer-w", 320));
-  grip.onpointerdown = (e) => { grip.setPointerCapture(e.pointerId); grip.onpointermove = (ev) => width(innerWidth - ev.clientX - dock.offsetWidth); grip.onpointerup = () => { grip.onpointermove = null; }; };
+  grip.onpointerdown = (e) => { grip.setPointerCapture(e.pointerId); grip.onpointermove = (ev) => width(innerWidth - ev.clientX); grip.onpointerup = () => { grip.onpointermove = null; }; };
 
   window.Dock = {
     // Which features the preview on My Page should look for.

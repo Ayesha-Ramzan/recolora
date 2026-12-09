@@ -865,3 +865,22 @@ aside .font-name { white-space:normal; overflow-wrap:anywhere; }
 .rail .logo-space { height:72px; }
 body.nav-closed .diamond::after { display:none; }
 @media (max-width:860px) { .diamond { top:6px; } .diamond::after { top:calc(100% + 2px); font-size:11.5px; } }
+
+/* ---------- Tools live in the left rail ---------- */
+.rail .dock { position:static; width:auto; top:auto; right:auto; bottom:auto; background:none; border:0; padding:0; overflow:visible; flex:none; gap:2px; }
+.rail .dock > button { color:inherit; padding:5px 2px; }
+.rail .dock > button:hover { background:rgba(0,0,0,.05); }
+.rail .dock-arrows { margin-top:6px; }
+.rail .import { display:none; }
+.tools-label { margin-top:12px; }
+body[data-page="home"] .tools-label, body[data-page="book"] .tools-label { display:none; }
+.drawer { right:0; }
+body.drawer-open:not([data-page="home"]):not([data-page="book"]) main { padding-right:calc(16px + var(--drawer,320px)); }
+@media (max-width:860px) {
+  .rail .dock { flex-direction:row; padding:0 !important; }
+  .rail .dock > button { flex:0 0 62px; }
+  .tools-label { display:none; }
+  .drawer { right:0; bottom:0; }
+  body.drawer-open:not([data-page="home"]):not([data-page="book"]) main { padding-right:12px; }
+}
+.rail .dock > button[aria-pressed="true"] { background:#1F1C18; color:#fff; }

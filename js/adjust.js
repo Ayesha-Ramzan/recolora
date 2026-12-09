@@ -6,18 +6,17 @@
   let v = zero();
   try { const saved = JSON.parse(localStorage.getItem("pl3-adjust")); Object.keys(v).forEach((k) => { const n = Number(saved?.[k]); if (Number.isFinite(n)) v[k] = Math.max(-100, Math.min(100, n)); }); } catch {}
   const sheet = document.head.appendChild(document.createElement("style"));
-  // Numbers ready for CSS filters and for the video / picture painter.
+  // Numbers ready for CSS filters.
   const values = () => ({ brightness: 1 + v.brightness / 200, contrast: 1 + v.contrast / 200, saturation: 1 + v.saturation / 100, vignette: v.vignette / 100 * .85 });
   function apply() {
     const n = values(), parts = [];
-    if (v.brightness || v.contrast || v.saturation) parts.push(`#stage > *:not(.shotter):not(.player), #stage .video:not(.own), #stage .i-sample, #lab-frame, #lab-grid iframe { filter:brightness(${n.brightness}) contrast(${n.contrast}) saturate(${n.saturation}); }`);
+    if (v.brightness || v.contrast || v.saturation) parts.push(`#stage > *, #lab-frame, #lab-grid iframe { filter:brightness(${n.brightness}) contrast(${n.contrast}) saturate(${n.saturation}); }`);
     if (v.vignette) {
       const tone = v.vignette > 0 ? "0,0,0" : "255,255,255";
-      parts.push(`#stage > *:not(.shotter):not(.player), #stage .video:not(.own), #lab-wrap { position:relative; }
-        #stage > *:not(.shotter):not(.player)::after, #stage .video:not(.own)::after, #lab-wrap::after { content:""; position:absolute; inset:0; z-index:5; pointer-events:none; border-radius:inherit; background:radial-gradient(ellipse at center, rgba(${tone},0) 45%, rgba(${tone},${Math.abs(n.vignette)}) 108%); }`);
+      parts.push(`#stage > *, #lab-wrap { position:relative; }
+        #stage > *::after, #lab-wrap::after { content:""; position:absolute; inset:0; z-index:5; pointer-events:none; border-radius:inherit; background:radial-gradient(ellipse at center, rgba(${tone},0) 45%, rgba(${tone},${Math.abs(n.vignette)}) 108%); }`);
     }
     sheet.textContent = parts.join("\n");
-    window.activeMedia?.redraw?.();
   }
   function controls() {
     const box = document.createElement("div"); box.className = "step adjust";
