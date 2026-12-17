@@ -944,3 +944,12 @@ aside .tabs button, aside .tabs button[data-tab] { grid-column:auto !important; 
 .diamond:hover { transform:none; box-shadow:0 0 0 1px #C9A86A; }
 @media (max-width:860px) { .side-toggle, body.side-closed .side-toggle { left:auto !important; right:10px !important; bottom:10px !important; width:auto !important; padding:8px 10px !important; grid-auto-flow:column; } }
 body[data-page="home"] .side-toggle, body[data-page="book"] .side-toggle, body[data-page="home"].side-closed .side-toggle, body[data-page="book"].side-closed .side-toggle { display:none !important; }
+/* ---- Home: tidy grids, no half-empty rows, full colour names ---- */
+.home-pals { grid-template-columns:repeat(4,minmax(0,1fr)) !important; }
+@media (max-width:1200px) { .home-pals { grid-template-columns:repeat(3,minmax(0,1fr)) !important; } }
+@media (max-width:700px) { .home-pals { grid-template-columns:repeat(2,minmax(0,1fr)) !important; } }
+.home-studios { grid-template-columns:repeat(3,minmax(0,1fr)) !important; }
+@media (max-width:980px) { .home-studios { grid-template-columns:1fr !important; } }
+.spec { padding:14px 10px; }
+.spec b { white-space:normal !important; overflow:visible !important; text-overflow:clip !important; font-size:12.5px; line-height:1.2; overflow-wrap:anywhere; }
+.spec span { font-size:10.5px; }

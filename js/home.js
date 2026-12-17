@@ -2,7 +2,7 @@
 // Home page: a showcase of the current palette, featured palettes and the studios.
 (() => {
   const view = $("view-home");
-  const featured = () => ALL.filter((p) => p.section === "Luxury").filter((p, i) => i % 4 === 0).slice(0, 8);
+  const featured = () => ALL.filter((p) => p.section === "Luxury").filter((p, i) => i % 2 === 0).slice(0, 12);
   const ICONS = {
     book: "M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9 8h6",
     preview: "M3 4h18v14H3zM8 21h8M3 9h18",
