@@ -736,6 +736,7 @@
   $("lab-reset").after(Object.assign(document.createElement("span"), { className: "spacer" }), $("lab-sample"), $("lab-clear"));
   // The old three-page "Atelier" sample, saved by an earlier version, is swapped for the new one.
   const oldSample = L.files.length && L.files.every((f) => ["index.html", "shop.html", "about.html", "style.css", "script.js"].includes(f.name)) && /<nav><b>Atelier<\/b>/.test(file("index.html")?.text || "");
-  if (L.sample && window.SAMPLE_APP) L.files = window.SAMPLE_APP.map((f) => ({ ...f }));
-  if (!L.files.length || oldSample) loadSample(); else refresh();
+  // The sample is only shown when asked for ("Try a sample"); a new visit starts empty, not on the demo.
+  if (L.sample || oldSample) { L.files = []; L.sample = false; L.page = ""; L.map = {}; L.over = []; save(); }
+  refresh();
 })();
