@@ -91,7 +91,7 @@ lines(window.EXPLORE_MIXED_RAW).forEach((l) => {
   const p = { key: "Explore::" + name, section: "Explore", use: `${c.length} colours`, name, mode, moods: deriveMoods(c, dark), roles: deriveRoles(c, dark), colors: c };
   p.why = autoWhy(p); ALL.push(p);
 });
-const SECTION_ORDER = ["Luxury", "Website", "Video", "Brand", "Explore"];
+const SECTION_ORDER = ["Luxury", "Unique", "Website", "Video", "Brand", "Explore"];
 ALL.sort((a, b) => SECTION_ORDER.indexOf(a.section) - SECTION_ORDER.indexOf(b.section) ||
   (a.section === "Explore" ? a.colors.length - b.colors.length : 0));
 
@@ -354,7 +354,7 @@ const fitsShade = (p) => S.shade === "either" || p.mode === S.shade;
 const colourFits = (hex) => S.shade === "either" || (rgb2hsl(hex)[2] >= .5) === (S.shade === "light");
 
 // ================= Library =================
-const LIB_CHIPS = ["all", "luxury", "website", "brand", "explore", "light", "dark", ...MOODS.filter((m) => m !== "luxury")];
+const LIB_CHIPS = ["all", "luxury", "unique", "website", "brand", "explore", "light", "dark", ...MOODS.filter((m) => m !== "luxury")];
 function renderLibrary(body) {
   const q = S.lib.q.trim().toLowerCase(), f = S.lib.filter;
   const items = ALL.filter((p) => (f === "all" || p.section.toLowerCase() === f || p.mode === f || (f !== "luxury" && p.moods.includes(f))) &&
@@ -381,16 +381,17 @@ function allCombos() {
   const size = (p) => new Set(p.colors).size;
   return (combos = [...ALL, ...extra].sort((a, b) => size(a) - size(b)));
 }
-const ALL_CHIPS = ["all", "2 colours", "3 colours", "4 colours", "5 colours", "6 colours"];
+const ALL_CHIPS = ["all", "unique", "2 colours", "3 colours", "4 colours", "5 colours", "6 colours"];
 function renderAll(body) {
-  const q = S.all.q.trim().toLowerCase(), want = parseInt(S.all.filter, 10);
-  const items = allCombos().filter((p) => fitsShade(p) && (!want || new Set(p.colors).size === want) &&
+  const q = S.all.q.trim().toLowerCase(), want = parseInt(S.all.filter, 10), uniq = S.all.filter === "unique";
+  const items = allCombos().filter((p) => fitsShade(p) && (!uniq || p.section === "Unique") && (!want || new Set(p.colors).size === want) &&
     (!q || p.name.toLowerCase().includes(q) || p.colors.some((c) => c.toLowerCase().includes(q) || Book.info(c).name.toLowerCase().includes(q))));
   $("side-sub").textContent = `${items.length} combos · click one to colour your whole page with it`;
-  let last = 0;
+  let last = "";
   items.forEach((p) => {
     const colours = [...new Set(p.colors)];
-    if (colours.length !== last) { last = colours.length; body.append(heading(`${last} colour combos`)); }
+    const g = uniq ? p.use : `${colours.length} colour combos`;
+    if (g !== last) { last = g; body.append(heading(g)); }
     const card = document.createElement("div"); card.className = "combo";
     const row = document.createElement("div"); row.className = "combo-row";
     // Clicking anywhere on the combo uses the whole palette. The small 🪣 on a colour (or dragging it) takes that one colour.

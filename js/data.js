@@ -117,6 +117,54 @@ Brand|Brand starter|Earth Clay|light|warm natural|F7EFE6 FFFFFF 2F2420 B4583A 6F
 Brand|Brand starter|Sky Kids|light|playful cool|F0F8FF FFFFFF 1C2B4A 1E7BBE FF7AA2|Sky blue and bubblegum pink for family brands.
 Brand|Brand starter|Teal Calm|light|calm cool|EFF8F6 FFFFFF 123432 13827A F28C6B|Teal anchor with a warm coral touch.
 Brand|Brand starter|Maroon Peach|light|warm luxury|FDF1E7 FFFFFF 3A0F12 59171B D98E6A|Maroon anchor on peach: warm and elegant.
+Unique|Pro light: blue|Harbor Ivory|light|clean calm cool|F8F7F3 FFFFFF 141B2D 1D4ED8 C9A86A|Ivory page, harbour-blue buttons and a fine brass line: banks, SaaS, consulting.
+Unique|Pro light: blue|Glacier Ledger|light|clean cool techy|F5F8FB FFFFFF 0F1A2A 0E5FA8 7DD3C8|Cool glacier white with ledger blue and a calm aqua highlight for dashboards.
+Unique|Pro light: blue|Indigo Linen|light|clean calm|F7F6F2 FFFFFF 1A1B33 3F3FB5 E8B4A0|Warm linen with ink indigo and a soft peach tag: agencies and portfolios.
+Unique|Pro light: blue|Steel Morning|light|clean techy cool|F4F6F8 FFFFFF 161C24 2B5C8A A3C4E0|Morning steel greys with a quiet steel-blue action: dev tools and B2B.
+Unique|Pro light: blue|Cobalt Porcelain|light|clean bold cool|F6F7FB FFFFFF 10172E 2340C9 F2C14E|Porcelain white, cobalt glaze and a gold seal: fintech and launches.
+Unique|Pro light: blue|Fjord Mist|light|calm cool natural|F3F7F7 FFFFFF 132527 1B6B73 D9C7A7|Fjord teal over grey mist, warmed with sand: health and wellness apps.
+Unique|Pro light: green|Sage Atelier|light|calm natural clean|F5F6F1 FFFFFF 1B231D 3D6B4F D8B98A|Studio sage with oak tan: interiors, architecture, slow brands.
+Unique|Pro light: green|Evergreen Paper|light|natural clean|F7F7F2 FFFFFF 132019 1E5B3C E9A86B|Evergreen ink on fine paper, an apricot tag for offers.
+Unique|Pro light: green|Eucalyptus Slate|light|calm cool natural|F3F6F4 FFFFFF 1A2421 2F6F62 9AB0C7|Eucalyptus green next to cool slate blue: clinics and finance.
+Unique|Pro light: green|Olive Gallery|light|luxury natural|F7F5EE FFFFFF 22231A 5B6330 C98B6B|Gallery-white walls with olive and clay: fashion and food brands.
+Unique|Pro light: warm|Terracotta Studio|light|warm clean|FAF6F1 FFFFFF 2A1D17 A9462B 7FA3A1|Clean cream with terracotta buttons and a cool sage-blue tag.
+Unique|Pro light: warm|Cognac Stone|light|luxury warm|F7F4EF FFFFFF 221B16 8A4B23 B8B0A4|Soft stone grey and cognac leather: premium stores and law firms.
+Unique|Pro light: warm|Saffron Office|light|warm clean bold|FBF8F1 FFFFFF 1D1C24 B4530F 5868C9|Bright office white, saffron action, an iris-blue link colour.
+Unique|Pro light: warm|Copper Mist|light|warm calm|F8F5F2 FFFFFF 23191A 9C4A2F A9BFCB|Copper on pale mist with a soft dusty-blue partner.
+Unique|Pro light: rose|Mulberry Ivory|light|luxury calm|F9F6F3 FFFFFF 241720 7A2856 D7B57A|Mulberry and gold on ivory: beauty, jewellery, events.
+Unique|Pro light: rose|Rosewood Desk|light|warm clean|FAF6F5 FFFFFF 26181A 9B3346 8EA79A|Rosewood buttons on a blush-white desk, eased by sage.
+Unique|Pro light: rose|Plum Quartz|light|calm luxury|F8F6F9 FFFFFF 1F1726 5E3A8C E6B7C1|Quiet plum with rose quartz: coaching, courses, creators.
+Unique|Pro light: neutral|Graphite Cream|light|clean calm|F6F4EF FFFFFF 1C1C1E 2E2E33 C8A15A|Cream and graphite with a single brass detail: timeless and serious.
+Unique|Pro light: neutral|Ink Cloud Coral|light|clean playful|F7F7F5 FFFFFF 15161A 1F2937 F0806B|Cloud-white page, deep ink buttons and a coral spark for alerts and tags.
+Unique|Pro light: neutral|Mushroom Navy|light|calm clean|F5F2EE FFFFFF 1A2030 23365F C4B6A6|Soft mushroom greige with a dependable navy: insurance and real estate.
+Unique|Pro light: neutral|Oat Espresso|light|warm calm natural|F8F4EC FFFFFF 2A1F18 5A3A26 A8BE94|Oat milk and espresso, with a matcha note: cafés and lifestyle.
+Unique|Pro light: neutral|Pearl Teal Ink|light|clean cool|F5F6F6 FFFFFF 121A1C 0F5E5C E7C3A1|Pearl grey with teal ink and a nude accent: clean product sites.
+Unique|Pro light: neutral|Ash Lilac Pro|light|clean calm techy|F6F6F8 FFFFFF 18181F 4B3FA8 B9E0D2|Ash white with a confident violet action and mint status colour: AI and SaaS.
+Unique|Pro light: neutral|Chalk Forest Gold|light|clean natural luxury|F6F5F0 FFFFFF 141C17 234B36 D4AF5F|Chalk white, forest ink and old gold: trust, heritage, education.
+Unique|Trend 2027|Luminous Blue Clay|light|bold cool warm|F6F2EC FFFDF9 1E2433 2A4FD6 D9A988|WGSN's Luminous Blue for 2027, grounded by warm clay.
+Unique|Trend 2027|Aqua Splash Cocoa|light|cool warm playful|EEF8F8 FBFFFF 2B1D17 5A3527 5FD3CF|Aqua splash beside rich cocoa, a pairing stylists pick for 2027.
+Unique|Trend 2027|Energy Orange Lilac|light|warm bold playful|FBF5F2 FFFDFB 2A1F33 C2410C C9B6EE|Energy orange with peaceful lilac: loud and soft at once.
+Unique|Trend 2027|Pop Pink Meadow|light|playful natural bold|FDF3F6 FFFBFC 1F2B1E C2185B 9CCB7A|Pop pink set against fresh meadow green.
+Unique|Trend 2027|Russet Maize|light|warm natural|FBF6EA FFFDF6 2E1E16 9A3F22 E8C547|Autumn russet with a field of maize yellow.
+Unique|Trend 2027|Deep Green Cloud|light|calm natural clean|F4F3EE FFFFFF 13261E 1F5A43 C9D8C5|Deep green on a cloud-white page, quiet and fresh.
+Unique|Odd couples|Teal Tangerine|light|bold playful cool|F2F7F6 FCFFFE 10302E 0B6E68 FF9A3D|Teal and tangerine: an unexpected couple from 2027 paint ranges.
+Unique|Odd couples|Olive Poppy|light|bold natural warm|F6F4EA FEFDF7 262616 5C6418 E5533D|Punchy olive with a poppy-red flash.
+Unique|Odd couples|Chartreuse Berry|light|bold playful|F7F9EA FDFEF6 2D1426 8E1F5E D3E15A|Soft chartreuse meets a rich berry.
+Unique|Odd couples|Aubergine Butter|light|luxury warm bold|F9F5EC FFFDF8 2A1630 5B2A6E F3D77E|Rich aubergine softened by butter yellow.
+Unique|Odd couples|Taupe Electric|light|clean bold techy|F3F0EB FBFAF7 2B2622 3B4BF0 B7A99A|Muted taupe page with one electric-blue action.
+Unique|Odd couples|Rust Periwinkle|light|warm cool playful|F8F2EE FFFCFA 2B1E1A A2431F 9FA9F2|Rust red with sun-faded periwinkle.
+Unique|Odd couples|Mustard Plum Ink|light|warm bold|FBF6E7 FFFDF5 1E1A2E 6B2E5C E0B12E|Mustard and plum written in blue-black ink.
+Unique|Odd couples|Moss Lavender|light|natural calm|F3F5EE FCFDF9 1E2618 4F6B2C C7B3E6|Garden moss with a lavender edge.
+Unique|After dark|Neon Grape Night|dark|bold techy playful|141020 1E1830 EDE7FF 9B6BFF 5CF2C4|Grape glow and mint neon on a violet night.
+Unique|After dark|Ember Velvet|dark|luxury warm bold|1A1212 261A19 F6E9E2 E2683C E9C46A|Velvet black lit by ember orange and gold.
+Unique|After dark|Abyss Coral|dark|cool bold|0D1B22 142832 E6F2F4 FF7A6B 6FD6E2|Ocean abyss with a living coral glow.
+Unique|After dark|Forest Firefly|dark|natural calm|101A14 18251D E8F0E8 C8E05A 7FB89A|Night forest dotted with firefly yellow.
+Unique|After dark|Midnight Rose Gold|dark|luxury calm|16151C 211F2A F3EDEA E8A598 C9B28A|Midnight blue-black with rose gold and soft brass.
+Unique|After dark|Cyber Lime Slate|dark|techy bold|121518 1B2024 E9EEF1 B6F23A 4FB3FF|Slate screen with cyber lime and signal blue.
+Unique|Soft & strange|Pistachio Terracotta|light|natural warm calm|F2F5E9 FBFCF6 2A2119 A64B2A A8C98A|Pistachio cream with sun-baked terracotta.
+Unique|Soft & strange|Sky Cherry|light|cool playful|EEF5FC FAFCFF 1D1A2A B3123E A9D3F5|Clear sky with a single cherry.
+Unique|Soft & strange|Sand Cobalt Peach|light|clean warm cool|F7F1E8 FFFCF7 1B2238 1F45B5 F6B48F|Desert sand, cobalt ink, a peach glow.
+Unique|Soft & strange|Mint Cacao|light|calm warm|EEF7F1 FAFEFB 2B1C16 6B3B26 9FDDBE|Mint ice cream with dark cacao.
 `;
 
 // EXPLORE_FIVE: hand-made 5-colour palettes. Name|moods|bg surface primary accent deep

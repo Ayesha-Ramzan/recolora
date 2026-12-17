@@ -556,11 +556,20 @@
     const list = []; let skipped = 0, size = 0, left = 0;
     let picked = [...files].map((f) => { let name = f.webkitRelativePath || f.name; if (folder) name = name.split("/").slice(1).join("/") || f.name; return { f, name }; });
     // The site may live in a sub-folder (public/, dist/, client/): use the folder that holds the shallowest index.html as the root.
-    let root = "";
+    let root = "", buildNeeded = false;
     if (folder) {
       const pages = picked.filter((x) => /(^|\/)index\.html?$/i.test(x.name) && !SKIP_DIR.test(x.name));
       pages.sort((a, b) => a.name.split("/").length - b.name.split("/").length);
-      if (pages.length) root = pages[0].name.replace(/index\.html?$/i, "");
+      // A Vite/React source index.html only points at /src/main.jsx and is empty until built; a built folder (dist, build, out) is the real site.
+      const BUILT = /(^|\/)(dist|build|out|web-dist|_site|public_html|www)\/(?:[^/]+\/)?index\.html?$/i;
+      const devEntry = async (x) => /<script[^>]+type=["']module["'][^>]+src=["'][^"']*\.(jsx|tsx|ts)["']|<script[^>]+src=["']\/?src\/(main|index)\.[jt]sx?["']|%PUBLIC_URL%/i.test(await x.f.text());
+      let best = pages[0];
+      if (best && await devEntry(best)) {
+        const built = pages.find((x) => BUILT.test(x.name));
+        if (built) best = built;
+        else { buildNeeded = true; }
+      }
+      if (best) root = best.name.replace(/index\.html?$/i, "");
       if (root) picked = picked.filter((x) => x.name.startsWith(root)).map((x) => ({ f: x.f, name: x.name.slice(root.length) }));
     }
     for (const { f, name } of picked) {
@@ -572,7 +581,7 @@
       size += f.size; list.push({ name, text });
     }
     // React, Next.js, Vue, Svelte, Angular… have no plain HTML page until they are built. Say what to import instead.
-    if (folder && !list.some((f) => kindOf(f.name) === "html")) {
+    if (folder && (buildNeeded || !list.some((f) => kindOf(f.name) === "html"))) {
       const names = [...files].map((f) => f.webkitRelativePath || f.name);
       const pkg = [...files].find((f) => /(^|\/)package\.json$/.test(f.webkitRelativePath || f.name) && !/node_modules/.test(f.webkitRelativePath || ""));
       const deps = pkg ? await pkg.text().catch(() => "") : "";

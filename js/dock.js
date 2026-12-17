@@ -316,7 +316,7 @@
   const absent = (sel) => { const el = document.querySelector(sel); return !el || el.disabled || el.hidden; };
   function importPage() {
     const lab = (k) => click(`[data-imp="${k}"]`);
-    if (inLab()) return actions([["⤒ Import HTML", lab("html")], ["⤒ Import CSS", lab("css")], ["⤒ Import JS", lab("js")], ["⤒ Import many files", lab("all")], ["⤒ Import full folder", lab("folder")]]);
+    if (inLab()) return actions([["⤒ Import full folder", lab("folder")], ["⤒ Import files (HTML, CSS, JS)", lab("all")]]);
     actions([["⤒ Import colours from a file", click('.hero [data-import="colours"]')]]);
   }
   // Download what you have built on this page.

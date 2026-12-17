@@ -1,8 +1,7 @@
 "use strict";
-// Home page: a showcase of the current palette, featured palettes and the studios.
+// Home page: a showcase of the current palette and the studios.
 (() => {
   const view = $("view-home");
-  const featured = () => ALL.filter((p) => p.section === "Luxury").filter((p, i) => i % 2 === 0).slice(0, 12);
   const ICONS = {
     book: "M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9 8h6",
     preview: "M3 4h18v14H3zM8 21h8M3 9h18",
@@ -20,14 +19,13 @@
     ["book", "Colour Book", "Every colour and palette with its name and number."]
   ];
   function render() {
-    const p = S.cur, list = featured(), roles = Object.entries(ROLE_NAMES);
+    const p = S.cur, roles = Object.entries(ROLE_NAMES);
     view.innerHTML = `<div class="home">
       <section class="home-hero">
         <div class="home-copy">
           <small>Recolora</small>
           <h2>Find colours you love,<br>and see them at work.</h2>
           <p>Choose a palette and try it on a real design, or on your own code. Then copy or download it.</p>
-          <div class="home-cta"><button class="home-btn solid" type="button" data-to="preview">Start choosing colours</button><button class="home-btn" type="button" data-to="book">Colour Book</button></div>
           <dl><div><dt>${Book.catalogue().colours.length}</dt><dd>Colours</dd></div><div><dt>${ALL.length}</dt><dd>Palettes</dd></div><div><dt>${ALL.filter((x) => x.section === "Luxury").length}</dt><dd>Light luxury</dd></div></dl>
         </div>
         <figure class="home-spec">
@@ -35,19 +33,10 @@
           <div class="spec-cols">${roles.map(([k, label]) => { const c = Book.info(p.roles[k]); return `<button type="button" class="spec" style="--c:${c.hex};color:${onColor(c.hex)}" data-hex="${c.hex}" title="Copy ${c.hex}"><small>${label}</small><b>${esc(c.name)}</b><span>${c.hex}</span></button>`; }).join("")}</div>
         </figure>
       </section>
-      <div class="home-label"><h3>Featured palettes</h3><small>Pick one to preview it above</small></div>
-      <div class="home-pals"></div>
       <div class="home-label"><h3>Studios</h3><small>Choose where to try your colours</small></div>
       <div class="home-studios"></div>
     </div>`;
     view.querySelectorAll(".spec").forEach((b) => { b.onclick = () => { setBucket(b.dataset.hex); copy(b.dataset.hex, `${b.dataset.hex} copied`); }; });
-    const pals = view.querySelector(".home-pals");
-    list.forEach((q) => {
-      const b = document.createElement("button"); b.type = "button"; b.className = "home-pal"; b.setAttribute("aria-pressed", q.key === p.key);
-      b.innerHTML = `<span>${Object.values(q.roles).map((c) => `<i style="background:${c}"></i>`).join("")}</span><b>${esc(q.name)}</b><small>${Book.paletteNo(q) || ""}</small>`;
-      b.onclick = () => { const y = document.querySelector("main").scrollTop; show(q, list); render(); document.querySelector("main").scrollTop = y; };
-      pals.append(b);
-    });
     const grid = view.querySelector(".home-studios");
     STUDIOS.forEach(([id, name, text]) => {
       const b = document.createElement("button"); b.type = "button"; b.className = "studio"; b.dataset.to = id;
