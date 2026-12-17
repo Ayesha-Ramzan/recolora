@@ -753,7 +753,7 @@ function setSide(w, closed = side.closed) {
   side.w = Math.round(Math.max(230, Math.min(560, w, innerWidth - 480))) || 230; side.closed = closed;
   document.body.style.setProperty("--side", side.w + "px");
   document.body.classList.toggle("side-closed", closed);
-  const t = $("side-toggle"); t.textContent = closed ? "›" : "‹"; t.title = closed ? "Show side panel" : "Hide side panel (bigger view)"; t.setAttribute("aria-label", t.title);
+  const t = $("side-toggle"); t.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/>${closed ? '<path d="M13 10l2 2-2 2"/>' : '<path d="M15.5 10l-2 2 2 2"/>'}</svg><span>${closed ? "Show panel" : "Hide panel"}</span>`; t.title = closed ? "Show the palette panel" : "Hide the palette panel (bigger view)"; t.setAttribute("aria-label", t.title); t.setAttribute("aria-pressed", !closed);
   store.set("pl3-side-w", side.w); store.set("pl3-side-closed", closed);
 }
 const grip = $("side-grip");
@@ -770,7 +770,7 @@ let navTimer = 0, navClosed = !!store.get("pl3-nav-closed", false);
 const hasPanel = () => !["home", "book"].includes(S.page);
 function labelDiamond() {
   const b = $("diamond");
-  b.title = navClosed ? "Show sidebar" : hasPanel() && !side.closed ? "Hide side panel" : "Hide menu strip";
+  b.title = "Recolora · Home";
   b.setAttribute("aria-label", b.title); b.setAttribute("aria-expanded", !navClosed);
 }
 // Slide a part out, then apply the change; or apply it and slide the part in.
@@ -784,12 +784,9 @@ function setNav(closed) {
   navClosed = closed; document.body.classList.toggle("nav-closed", closed);
   store.set("pl3-nav-closed", closed); labelDiamond();
 }
-$("diamond").onclick = () => {
-  if (navClosed) slide("nav", false, () => { if (side.closed) setSide(side.w, false); setNav(false); });
-  else if (hasPanel() && !side.closed) slide("side", true, () => { setSide(side.w, true); labelDiamond(); });
-  else slide("nav", true, () => setNav(true));
-};
-setNav(navClosed);
+// The logo is a plain link home. The menu strip always stays; only the palette panel hides, from its own button.
+$("diamond").onclick = () => go("home");
+setNav(false);
 
 // ================= Pages =================
 const PAGES = ["home", "book", "preview", "lab"];

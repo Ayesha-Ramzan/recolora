@@ -935,3 +935,12 @@ aside .tabs button, aside .tabs button[data-tab] { grid-column:auto !important; 
 .sec-list.inside .sec-item { padding:7px 10px; font-weight:500; }
 .sec-item .kind { flex:none; min-width:52px; font:700 10px/1.6 Inter,system-ui,sans-serif; text-transform:uppercase; letter-spacing:.04em; color:#8A6A2F; background:#FBF3E2; border-radius:6px; padding:1px 6px; text-align:center; }
 .sec-item.on { border-color:#1F1C18; background:#FBF8F1; }
+/* Palette panel button: one calm button at the foot of the menu strip, not a pill stuck on the panel edge. */
+.side-toggle, body.side-closed .side-toggle { position:fixed !important; left:8px !important; right:auto !important; top:auto !important; bottom:14px !important; transform:none !important;
+  width:62px !important; height:auto !important; padding:8px 2px !important; border:1px solid #E2DCD0 !important; border-radius:12px !important; background:#fff !important; color:#5F584E !important;
+  display:grid !important; justify-items:center; gap:3px; font:600 10.5px/1.15 Inter,system-ui,sans-serif !important; box-shadow:none !important; cursor:pointer; z-index:36; }
+.side-toggle svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+.side-toggle:hover { border-color:#1F1C18 !important; color:#1F1C18 !important; }
+.diamond:hover { transform:none; box-shadow:0 0 0 1px #C9A86A; }
+@media (max-width:860px) { .side-toggle, body.side-closed .side-toggle { left:auto !important; right:10px !important; bottom:10px !important; width:auto !important; padding:8px 10px !important; grid-auto-flow:column; } }
+body[data-page="home"] .side-toggle, body[data-page="book"] .side-toggle, body[data-page="home"].side-closed .side-toggle, body[data-page="book"].side-closed .side-toggle { display:none !important; }
