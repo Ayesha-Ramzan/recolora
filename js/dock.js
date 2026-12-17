@@ -109,7 +109,7 @@
   const rail = document.querySelector(".rail"); rail.querySelector(".spacer").before(Object.assign(document.createElement("span"), { className: "rail-label tools-label", textContent: "Tools" }), dock);
   const body = drawer.querySelector(".drawer-body"), title = drawer.querySelector("h3");
   let open = "";
-  const TOOLS = [["paint", "🖌", "Paint"], ["files", "⤓", "Files"], ["colours", "●", "Colours"], ["size", "⛶", "Size"]];
+  const TOOLS = [["paint", "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M14 4l6 6-8 8H6v-6z\"/><path d=\"M4 20h7\"/></svg>", "Paint"], ["files", "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z\"/><path d=\"M12 10v6M9.5 13.5 12 16l2.5-2.5\"/></svg>", "Files"], ["colours", "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><circle cx=\"9\" cy=\"9.5\" r=\"1.3\"/><circle cx=\"14.5\" cy=\"8.5\" r=\"1.3\"/><circle cx=\"16\" cy=\"13.5\" r=\"1.3\"/><path d=\"M11 16.5a1.5 1.5 0 1 0 0 .1\"/></svg>", "Colours"], ["size", "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"3\" y=\"5\" width=\"13\" height=\"10\" rx=\"1.5\"/><rect x=\"17.5\" y=\"9\" width=\"4\" height=\"9\" rx=\"1\"/><path d=\"M7 19h6\"/></svg>", "Size"]];
   TOOLS.forEach(([id, icon, label]) => {
     const b = document.createElement("button"); b.type = "button"; b.dataset.tool = id; b.innerHTML = `<i>${icon}</i><span>${label}</span>`;
     b.onclick = () => { if (id === "fav") keepCurrent(); if (id === "swipe") { if (open !== "swipe") show_("swipe"); return move(1); } show_(id === "fav" ? "fav" : open === id ? "" : id); };
@@ -123,7 +123,7 @@
   const kind = () => "web";
   const sizeOf = () => SIZES.find((x) => x[0] === sizes[kind()]) || SIZES[0];
     function setSize(id) { sizes[kind()] = id; store.set("pl3-size", sizes); markSizes(); fitSize(); if (open === "size") render(); }
-  function markSizes() { const b = dock.querySelector('[data-tool="size"] span'); if (b) b.innerHTML = `Size<small>${sizeOf()[2]}</small>`; }
+  function markSizes() { const b = dock.querySelector('[data-tool="size"] span'); if (b) { b.textContent = "Size"; b.parentElement.title = `Size: ${sizeOf()[2]}`; } }
   function sizePage() {
     const now = sizes[kind()];
     const group = (title, ids) => { body.append(heading(title)); ids.forEach((id) => { const [, icon, name, r, w] = SIZES.find((x) => x[0] === id);

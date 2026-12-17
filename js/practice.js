@@ -541,6 +541,17 @@
       if (folder && !isFrontEnd(name, text)) { left++; continue; }
       size += f.size; list.push({ name, text });
     }
+    // React, Next.js, Vue, Svelte, Angular… have no plain HTML page until they are built. Say what to import instead.
+    if (folder && !list.some((f) => kindOf(f.name) === "html")) {
+      const names = [...files].map((f) => f.webkitRelativePath || f.name);
+      const pkg = [...files].find((f) => /(^|\/)package\.json$/.test(f.webkitRelativePath || f.name) && !/node_modules/.test(f.webkitRelativePath || ""));
+      const deps = pkg ? await pkg.text().catch(() => "") : "";
+      const fw = /"next"/.test(deps) || names.some((n) => /next\.config\./.test(n)) ? "Next.js" : /"nuxt"/.test(deps) ? "Nuxt" : /"@angular\/core"/.test(deps) ? "Angular" : /"svelte"/.test(deps) ? "Svelte" : /"vue"/.test(deps) ? "Vue" : /"react"/.test(deps) || names.some((n) => /\.[jt]sx$/.test(n)) ? "React" : "";
+      const out = fw === "Next.js" ? "out" : fw === "Angular" ? "dist/<name>/browser" : "dist";
+      return showNoPage(fw
+        ? `This is a ${fw} project. It has no HTML page until it is built. In the project folder run <code>npm run build</code>${fw === "Next.js" ? " with <code>output: \"export\"</code> in next.config" : ""}, then import the <b>${out}</b> folder.`
+        : "There is no HTML page in this folder. Import the folder that holds your <b>index.html</b>.");
+    }
     if (!list.length) return toast("My Page takes code only: HTML, CSS and JS files.");
     list.sort((a, b) => a.name.localeCompare(b.name));
     add(list, folder);
@@ -660,7 +671,7 @@
         window.Dock?.pickBox(false); setBucket(c); setBox(row, c); toast(`${row.label}: ${Book.info(c).name} ${c}`);
       }
     }
-    if (e.data.pl === "blank") { const n = $("lab-blank"); if (n) n.hidden = !(e.data.blank === true && L.files.length && !allPages); }
+    if (e.data.pl === "blank") { const n = $("lab-blank"); if (n && n.hidden) n.hidden = !(e.data.blank === true && L.files.length && !allPages); if (n && !n.hidden && !of("html").length) showNoPage("These files have no HTML page, so there is nothing to draw. Import the folder that holds your <b>index.html</b> (for React, Next.js or Vue: the built <b>dist</b> or <b>out</b> folder)."); }
     if (e.data.pl === "sections" && Array.isArray(e.data.list)) {
       pageSections = e.data.list.filter((x) => x && typeof x.label === "string" && safeSelector(x.sel)).map((x) => ({ label: x.label.slice(0, 60), sel: x.sel, bg: isHex(x.bg) ? x.bg : "" }));
       window.Dock?.found();
@@ -726,6 +737,14 @@
   blank.querySelector('[data-x="clear"]').onclick = () => $("lab-clear").click();
   blank.querySelector('[data-x="sample"]').onclick = () => $("lab-sample").click();
   $("lab-wrap").append(blank);
+  const blankText = blank.innerHTML;
+  function showNoPage(html) {
+    blank.innerHTML = `<b>No page to show yet</b><p>${html}</p><div><button class="btn sm primary" type="button" data-x="again">⤒ Import another folder</button><button class="btn sm" type="button" data-x="close">Close</button></div>`;
+    blank.querySelector('[data-x="again"]').onclick = () => { reset(); document.querySelector('#lab-empty [data-imp="folder"]').click(); };
+    blank.querySelector('[data-x="close"]').onclick = () => reset();
+    blank.hidden = false;
+    function reset() { blank.hidden = true; blank.innerHTML = blankText; blank.querySelector('[data-x="clear"]').onclick = () => $("lab-clear").click(); blank.querySelector('[data-x="sample"]').onclick = () => $("lab-sample").click(); }
+  }
   window.Lab = {
     redraw: () => { if (L.files.length) renderPreview(); },
     fontChanged: () => { if (!L.files.length) return; showOriginal = false; renderPreview(); },

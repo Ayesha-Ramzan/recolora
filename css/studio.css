@@ -922,3 +922,13 @@ aside .tabs em { position:absolute; top:2px; right:4px; }
 .rcolors .rc-sample { font:600 11.5px Inter,system-ui,sans-serif; color:#8A6A2F; background:#FBF3E2; border-radius:99px; padding:4px 9px; }
 aside .tabs button, aside .tabs button[data-tab] { grid-column:auto !important; }
 .rcolors[hidden] { display:none !important; }
+/* Left rail tools: same line icons and spacing as the pages above them. */
+.dock > button { gap:4px !important; padding:8px 2px !important; border-radius:12px; }
+.dock > button i { display:grid; place-items:center; height:20px; }
+.dock > button i svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+.dock > button span { font-size:11px !important; font-weight:600; }
+.dock > button span small { display:none; }
+.dock > button[aria-pressed="true"] { background:#1F1C18 !important; color:#fff !important; }
+.dock-arrows { gap:6px; margin-top:10px !important; padding-top:10px; border-top:1px solid #ECE7DD; }
+.dock-arrows button { height:32px; border-color:#E2DCD0 !important; color:#1F1C18 !important; font-size:18px !important; background:#fff !important; }
+.dock-arrows button:hover { border-color:#1F1C18 !important; }
