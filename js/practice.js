@@ -861,6 +861,6 @@
   const oldSample = L.files.length && L.files.every((f) => ["index.html", "shop.html", "about.html", "style.css", "script.js"].includes(f.name)) && /<nav><b>Atelier<\/b>/.test(file("index.html")?.text || "");
   // The sample is only shown when asked for ("Try a sample"); a new visit starts empty, not on the demo.
   // No app of your own yet: show the sample website so there is always something to select and colour.
-  if (oldSample || !L.files.length) loadSample();
+  if (oldSample || !L.files.length || !of("html").length) loadSample();
   else { if (L.sample && window.SAMPLE_APP) L.files = window.SAMPLE_APP.map((f) => ({ ...f })); refresh(); }
 })();
