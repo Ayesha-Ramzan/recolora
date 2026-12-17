@@ -996,3 +996,15 @@ body[data-page="home"] #view-home { flex:1; display:flex; flex-direction:column;
 @media (max-width:860px) { .home { min-height:0; } .home-hero .spec-cols { min-height:220px; } }
 /* My Page toolbar on small screens: three neat rows */
 @media (max-width:600px) { .lab-view > .rcolors .rc-swap { border-left:0; padding-left:0; flex:1 1 100%; } .lab-view > .rcolors .rc-swap .btn[data-sw="1"] { flex:1; } .lab-view > .rcolors .rc-import { margin-left:0; flex:1; } }
+/* Home hero: no empty bands. Palette fills the card's full height; copy runs top (heading) to bottom (numbers). */
+.home-hero { align-items:stretch !important; }
+.home-copy { justify-content:space-between !important; padding:clamp(8px,1.5vw,24px) 0 !important; }
+.home-copy dl { margin-top:auto; }
+.home-copy > p { margin-bottom:24px; }
+.home-spec { height:100%; }
+.home-spec .spec-cols { flex:1; min-height:clamp(260px,40vh,620px); }
+@media (max-width:860px) { .home-copy { padding:0 !important; } .home-copy dl { margin-top:8px; } }
+/* Left copy stays together as one block, centred beside the full-height palette. */
+.home-copy { justify-content:center !important; gap:18px; }
+.home-copy dl { margin-top:10px !important; }
+.home-copy > p { margin-bottom:0; }
