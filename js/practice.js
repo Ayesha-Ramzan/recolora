@@ -506,19 +506,35 @@
     if (!file(L.page)) L.page = "";
     editing = ""; allPages = false; if (replaceAll) reset(); refresh();
   }
+  // A folder import keeps only what the browser runs: the front end's HTML, CSS and JS. Server code, tests, tooling and dependencies stay out.
+  const SKIP_DIR = /(^|\/)(node_modules|\.[^/]+|coverage|tests?|__tests__|e2e|cypress|migrations|seeds?|server|backend|functions)\//i;
+  const SKIP_FILE = /(\.(test|spec|stories)\.[mc]?[jt]sx?$|\.config\.[mc]?[jt]s$|(^|\/)(server|app|index|main|worker)\.(server|node)\.js$|(^|\/)(gulpfile|gruntfile|webpack|rollup|vite|babel|jest|eslint|postcss|tailwind)[^/]*\.[mc]?js$|\.min\.(js|css)$)/i;
+  const SERVER_CODE = /\brequire\(\s*['"](express|fs|path|http|https|os|child_process|mongoose|sequelize|pg|mysql2?|dotenv|cors|body-parser|jsonwebtoken|bcrypt\w*|multer|nodemailer|socket\.io|koa|fastify)['"]|from\s+['"](express|fs|path|http|node:[\w/]+|mongoose|dotenv|cors|fastify|koa)['"]|\.listen\(\s*(process\.env|\d{3,5})|process\.env\.|__dirname/;
+  const BROWSER_CODE = /\b(document|window|navigator|localStorage|sessionStorage|addEventListener|customElements|getElementById|querySelector|requestAnimationFrame|createRoot|ReactDOM|alpine|Vue|petite-vue)\b/;
+  const isFrontEnd = (name, text) => kindOf(name) !== "js" || (BROWSER_CODE.test(text) && !SERVER_CODE.test(text));
   async function importCode(files, folder = false) {
-    const list = []; let skipped = 0, size = 0;
-    for (const f of files) {
-      let name = f.webkitRelativePath || f.name;
-      if (folder) name = name.split("/").slice(1).join("/") || f.name;
-      if (!kindOf(name) || /(^|\/)(node_modules|\.[^/]+)\//.test(name)) continue;
+    const list = []; let skipped = 0, size = 0, left = 0;
+    let picked = [...files].map((f) => { let name = f.webkitRelativePath || f.name; if (folder) name = name.split("/").slice(1).join("/") || f.name; return { f, name }; });
+    // The site may live in a sub-folder (public/, dist/, client/): use the folder that holds the shallowest index.html as the root.
+    let root = "";
+    if (folder) {
+      const pages = picked.filter((x) => /(^|\/)index\.html?$/i.test(x.name) && !SKIP_DIR.test(x.name));
+      pages.sort((a, b) => a.name.split("/").length - b.name.split("/").length);
+      if (pages.length) root = pages[0].name.replace(/index\.html?$/i, "");
+      if (root) picked = picked.filter((x) => x.name.startsWith(root)).map((x) => ({ f: x.f, name: x.name.slice(root.length) }));
+    }
+    for (const { f, name } of picked) {
+      if (!kindOf(name)) continue;
+      if (folder && (SKIP_DIR.test(name) || SKIP_FILE.test(name))) { left++; continue; }
       if (f.size > 2e6 || size + f.size > 8e6 || list.length >= 80) { skipped++; continue; }
-      size += f.size; list.push({ name, text: await f.text() });
+      const text = await f.text();
+      if (folder && !isFrontEnd(name, text)) { left++; continue; }
+      size += f.size; list.push({ name, text });
     }
     if (!list.length) return toast("My Page takes code only: HTML, CSS and JS files.");
     list.sort((a, b) => a.name.localeCompare(b.name));
     add(list, folder);
-    toast(`${list.length} file${list.length > 1 ? "s" : ""} imported${skipped ? `, ${skipped} too large and skipped` : ""}`);
+    toast(`${list.length} file${list.length > 1 ? "s" : ""} imported${left ? `, ${left} server/tooling file${left > 1 ? "s" : ""} left out` : ""}${skipped ? `, ${skipped} too large and skipped` : ""}`);
   }
   const input = $("lab-input");
   document.querySelectorAll("[data-imp]").forEach((b) => { b.onclick = () => {
