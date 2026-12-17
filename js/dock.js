@@ -244,11 +244,13 @@
     let into = body;
     if (inLab() && window.Lab.hasFiles()) {
       const b = window.Lab.box(), bar = document.createElement("div"); bar.className = "paint-tools box-tools";
-      if (b) bar.innerHTML = `<button class="mini-btn" type="button" data-b="done">← All sections</button><button class="mini-btn" type="button" data-b="up">↑ Bigger</button><button class="mini-btn" type="button" data-b="down">↓ Smaller</button>`;
+      const sec = b && window.Lab.boxSection();
+      if (b) bar.innerHTML = `<button class="mini-btn" type="button" data-b="done">← All sections</button>${sec && sec.name ? `<button class="mini-btn" type="button" data-b="sec" title="Select the whole section">↑ ${esc(sec.name.split(" · ")[0])}</button>` : ""}`;
       else bar.hidden = true;
       bar.querySelector('[data-b="up"]')?.addEventListener("click", () => { window.Lab.boxBigger(); armFirst(); });
       bar.querySelector('[data-b="down"]')?.addEventListener("click", () => { window.Lab.boxSmaller(); armFirst(); });
       bar.querySelector('[data-b="done"]')?.addEventListener("click", () => { window.Lab.boxDone(); picked = ""; armed = false; render(); });
+      bar.querySelector('[data-b="sec"]')?.addEventListener("click", () => window.Lab.pickSection(sec.sel));
       bar.querySelectorAll("[data-m]").forEach((x) => { x.onclick = () => { window.Lab.setBoxMode(x.dataset.m); render(); }; });
       body.append(bar);
       if (!b) {
@@ -257,7 +259,8 @@
         if (!secs.length) body.append(note("Looking for sections…"));
         const wrap = document.createElement("div"); wrap.className = "sec-list";
         secs.forEach((x) => { const r = document.createElement("button"); r.type = "button"; r.className = "sec-item";
-          r.innerHTML = `<i ${x.bg ? `style="background:${x.bg}"` : ""}></i><span>${esc(x.label)}</span><em>›</em>`; r.onclick = () => window.Lab.pickSection(x.sel); wrap.append(r); });
+          r.innerHTML = `<i ${x.bg ? `style="background:${x.bg}"` : ""}></i><span>${esc(x.label)}</span><em>›</em>`; r.onclick = () => window.Lab.pickSection(x.sel);
+          r.onmouseenter = r.onfocus = () => window.Lab.peek(x.sel); r.onmouseleave = r.onblur = () => window.Lab.peek(""); wrap.append(r); });
         body.append(wrap, note("Pick a section above, or click anything on your page. Ctrl+click follows a link."));
         const list = window.Lab.changes(); if (list.length) body.append(heading(`Your changes (${list.length})`));
         list.forEach((c) => { const r = document.createElement("div"); r.className = "feat on";
@@ -294,6 +297,17 @@
         }
       });
     });
+  }
+  // Everything inside the chosen section, so each heading, text, button or card can be picked from a list too.
+  function insideList() {
+    if (!inLab() || !window.Lab.box()) return;
+    const list = window.Lab.boxInside(), at = window.Lab.box().sel; if (!list.length) return;
+    body.append(heading(`Inside this section (${list.length})`));
+    const wrap = document.createElement("div"); wrap.className = "sec-list inside";
+    list.forEach((x) => { const r = document.createElement("button"); r.type = "button"; r.className = "sec-item" + (x.sel === at ? " on" : "");
+      r.innerHTML = `<b class="kind">${esc(x.word)}</b><span>${esc(x.name)}</span><em>›</em>`; r.onclick = () => window.Lab.pickSection(x.sel);
+      r.onmouseenter = r.onfocus = () => window.Lab.peek(x.sel); r.onmouseleave = r.onblur = () => window.Lab.peek(""); wrap.append(r); });
+    body.append(wrap);
   }
   function actions(list) {
     list.forEach(([label, run, off]) => { const b = document.createElement("button"); b.type = "button"; b.className = "act"; b.textContent = label; b.disabled = !!off; b.onclick = run; body.append(b); });
@@ -516,7 +530,7 @@
       S.variants.forEach((v) => { const b = palCard(v); b.onclick = () => { show(v); if (inLab()) window.Lab.usePalette(); render(); }; body.append(b); });
     }
   }
-  const PAGES_ = { paint: ["Paint part", paintPage], files: ["Files", filesPage], colours: ["Colours", coloursPage], swipe: ["Swipe", swipePage], fav: ["Favourites", favPage], size: ["Size", sizePage] };
+  const PAGES_ = { paint: ["Paint", () => { paintPage(); insideList(); }], files: ["Files", filesPage], colours: ["Colours", coloursPage], swipe: ["Swipe", swipePage], fav: ["Favourites", favPage], size: ["Size", sizePage] };
   function render() {
     if (!open) return;
     const at = body.scrollTop, x = body.querySelector(".pal-strip")?.scrollLeft;
@@ -573,4 +587,6 @@
   };
   paintSheet(); markSizes(); fitSize();
   queueMicrotask(() => window.Lab?.redraw());
+  // My Page opens with Paint ready: sections on the right, your website in the middle.
+  if (S.page === "lab") show_("paint");
 })();

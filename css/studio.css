@@ -932,3 +932,6 @@ aside .tabs button, aside .tabs button[data-tab] { grid-column:auto !important; 
 .dock-arrows { gap:6px; margin-top:10px !important; padding-top:10px; border-top:1px solid #ECE7DD; }
 .dock-arrows button { height:32px; border-color:#E2DCD0 !important; color:#1F1C18 !important; font-size:18px !important; background:#fff !important; }
 .dock-arrows button:hover { border-color:#1F1C18 !important; }
+.sec-list.inside .sec-item { padding:7px 10px; font-weight:500; }
+.sec-item .kind { flex:none; min-width:52px; font:700 10px/1.6 Inter,system-ui,sans-serif; text-transform:uppercase; letter-spacing:.04em; color:#8A6A2F; background:#FBF3E2; border-radius:6px; padding:1px 6px; text-align:center; }
+.sec-item.on { border-color:#1F1C18; background:#FBF8F1; }

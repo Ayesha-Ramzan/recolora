@@ -19,7 +19,7 @@
   const history = [];
   let showOriginal = false, painting = false, allPages = false, scroll = [0, 0], editing = "";
   // Dotted boxes: every section and every piece of text gets its own box you can pick and paint.
-  let boxChain = [], boxAt = 0, boxZone = "", pageSections = [];
+  let boxChain = [], boxAt = 0, boxZone = "", pageSections = [], boxSection = null, boxInside = [];
   const boxMode = () => (L.boxes === false ? "off" : L.boxes === "all" ? "all" : "hover");
   const ZONE = /^(text|fill|media|background|border-(top|right|bottom|left))$/, HEX = /^#[0-9A-F]{6}$/;
   // Every colour you can change on one element, in the words you would use for it.
@@ -240,7 +240,9 @@
     const drawChosen = () => { const el = chosen && mode !== "off" ? document.querySelector(chosen.sel) : null; if (el) show(el, chosen.zone, selBox, selEdge, true); else selBox.style.display = selEdge.style.display = "none"; };
     const track = (x, y, dragging) => {
       if (mode === "off") return hideHover();
-      const el = owner(document.elementFromPoint(x, y)); if (!el) return hideHover();
+      const under = document.elementFromPoint(x, y), sec = secOf(under), now = chosenEl();
+      if (sec && !dragging && !(now && (now === sec || sec.contains(now)))) { show(sec, "", hoverBox, hoverEdge, false); return tipAt((secLabel.get(sec) || "Section") + " · click to select", x, y); }
+      const el = owner(under); if (!el) return hideHover();
       const zone = zoneAt(el, x, y); show(el, zone, hoverBox, hoverEdge, false);
       tipAt((dragging ? "Drop to colour → " : "") + nameOf(el) + " · " + zoneName(el, zone), x, y);
     };
@@ -290,6 +292,7 @@
       sections();
     };
     // The big blocks of the page, top to bottom: bar, hero, each section, footer. Falls back to the page's top-level blocks.
+    let secEls = []; const secLabel = new Map();
     const sections = () => {
       const seen = new Set(), out = [];
       const label = (el, i) => {
@@ -304,13 +307,38 @@
       pool = pool.filter((el) => !pool.some((o) => o !== el && el.contains(o) && /^(main|div)$/.test(el.localName) && !/^(header|nav|section|footer|aside)$/.test(el.localName)));
       pool.forEach(add);
       out.sort((a, b) => a.getBoundingClientRect().top + scrollY - (b.getBoundingClientRect().top + scrollY));
+      secEls = out.slice(0, 40);
+      secEls.forEach((el, i) => secLabel.set(el, label(el, i)));
       parent.postMessage({ pl: "sections", list: out.slice(0, 40).map((el, i) => ({ label: label(el, i), sel: sel(el), bg: hex(getComputedStyle(el).backgroundColor) })) }, "*");
     };
+    // Two steps: the first click takes the whole section, a click inside a chosen section takes one thing in it.
+    const secOf = (el) => (el ? secEls.find((x) => x === el || x.contains(el)) || null : null);
+    const chosenEl = () => { try { return chosen ? document.querySelector(chosen.sel) : null; } catch { return null; } };
+    const KIND_WORD = { text: "Text", button: "Button", input: "Field", media: "Picture", box: "Box" };
+    const insideOf = (sec) => {
+      if (!sec) return [];
+      const seen = new Set(), out = [];
+      sec.querySelectorAll("*").forEach((x) => {
+        if (out.length >= 48 || x === sec) return; const k = kindOf(x); if (!k) return;
+        if (k === "text" && x.parentElement && kindOf(x.parentElement) === "text" && x.parentElement !== sec) return;
+        const key = x.localName + "|" + (x.className || "") + "|" + (x.textContent || "").trim().slice(0, 20); if (seen.has(key)) return; seen.add(key);
+        out.push({ sel: sel(x), name: nameOf(x).replace(/ \.[\w-]+(?= “)/, ""), kind: k, word: KIND_WORD[k] || "Box" });
+      });
+      return out;
+    };
+    const choose = (el, zone, scroll) => {
+      if (!el) return;
+      if (scroll) scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + scrollY - 12), behavior: "smooth" });
+      chosen = { sel: sel(el), zone: zone || "" }; drawChosen();
+      const sec = secOf(el) || el;
+      parent.postMessage({ pl: "box", chain: chainOf(el), zone: zone || "", section: sel(sec), sectionName: sec === el ? "" : (secLabel.get(sec) || nameOf(sec)), inside: insideOf(sec) }, "*");
+    };
     addEventListener("message", (e) => {
-      if (e.source !== parent || !e.data || e.data.pl !== "section") return;
+      if (e.source !== parent || !e.data) return;
+      if (e.data.pl === "peek") { let el = null; try { el = e.data.sel && document.querySelector(e.data.sel); } catch {} if (el) { show(el, "", hoverBox, hoverEdge, false); tip.style.display = "none"; } else hideHover(); return; }
+      if (e.data.pl !== "section") return;
       let el = null; try { el = document.querySelector(e.data.sel); } catch {} if (!el) return;
-      scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + scrollY - 12), behavior: "smooth" }); chosen = { sel: e.data.sel, zone: "" }; drawChosen();
-      parent.postMessage({ pl: "box", chain: chainOf(el), zone: "" }, "*");
+      choose(el, "", true);
     });
     const sel = (el) => {
       const path = [];
@@ -327,9 +355,11 @@
     addEventListener("click", (e) => {
       if (mode !== "off" && !(e.ctrlKey || e.metaKey)) {
         e.preventDefault(); e.stopImmediatePropagation();
-        const el = owner(document.elementFromPoint(e.clientX, e.clientY)); if (!el) return;
-        const zone = zoneAt(el, e.clientX, e.clientY); chosen = { sel: sel(el), zone }; drawChosen();
-        parent.postMessage({ pl: "box", chain: chainOf(el), zone }, "*"); return;
+        const el = owner(document.elementFromPoint(e.clientX, e.clientY)), sec = secOf(el || document.elementFromPoint(e.clientX, e.clientY));
+        const now = chosenEl(), inChosen = now && sec && (now === sec || sec.contains(now));
+        if (sec && !inChosen) return choose(sec, "", false);
+        if (!el) return;
+        return choose(el, zoneAt(el, e.clientX, e.clientY), false);
       }
       if (on) { e.preventDefault(); e.stopImmediatePropagation(); clear(); parent.postMessage({ pl: "pick", sel: sel(e.target) }, "*"); return; }
       const a = e.target.closest && e.target.closest("a[href]"); if (!a) return;
@@ -665,6 +695,8 @@
     if ((e.data.pl === "box" || e.data.pl === "boxdrop") && Array.isArray(e.data.chain)) {
       const chain = cleanChain(e.data.chain); if (!chain.length) return;
       boxChain = chain; boxAt = 0; boxZone = ZONE.test(e.data.zone) ? e.data.zone : "";
+      boxSection = typeof e.data.section === "string" && safeSelector(e.data.section) ? { sel: e.data.section, name: String(e.data.sectionName || "").slice(0, 60) } : null;
+      boxInside = Array.isArray(e.data.inside) ? e.data.inside.filter((x) => x && typeof x.sel === "string" && safeSelector(x.sel)).slice(0, 48).map((x) => ({ sel: x.sel, name: String(x.name || "").slice(0, 70), word: String(x.word || "") })) : [];
       if (e.data.pl === "box") window.Dock?.pickBox(true);
       else if (/^#[0-9a-f]{6}$/i.test(e.data.color)) {
         const row = rowFor(boxRows(chain[0], boxZone), boxZone), c = e.data.color.toUpperCase();
@@ -702,7 +734,7 @@
   document.querySelectorAll("[data-w]").forEach((b) => { b.onclick = () => { frame.style.width = b.dataset.w; document.querySelectorAll("[data-w]").forEach((x) => x.setAttribute("aria-pressed", x === b)); }; });
   $("lab-apply").onclick = () => applyPalette();
   $("lab-reset").onclick = () => { remember(); L.map = {}; L.over = []; refresh(); };
-  $("lab-clear").onclick = () => { if (!confirm("Remove the files from this practice page? Your real files are not touched.")) return; Object.assign(L, fresh()); history.length = 0; editing = ""; allPages = false; L.sample = false; save(); refresh(); };
+  $("lab-clear").onclick = () => { if (!confirm("Remove the files from this practice page? Your real files are not touched.")) return; Object.assign(L, fresh()); history.length = 0; editing = ""; allPages = false; loadSample(); };
   // The sample app: shown whenever no code of your own is here. Importing your code replaces it.
   function loadSample() { add(window.SAMPLE_APP.map((f) => ({ ...f })), true); L.sample = true; L.page = "index.html"; save(); renderPreview(); }
   $("lab-sample").onclick = () => { if (L.files.length && !L.sample && !confirm("Replace the files here with the sample app?")) return; loadSample(); };
@@ -764,6 +796,9 @@
     hasFiles: () => !!L.files.length,
     sections: () => (L.files.length ? pageSections : []),
     pickSection(sel) { frame.contentWindow?.postMessage({ pl: "section", sel }, "*"); },
+    peek(sel) { frame.contentWindow?.postMessage({ pl: "peek", sel: sel || "" }, "*"); },
+    boxSection: () => boxSection,
+    boxInside: () => boxInside,
     isSample: () => !!L.sample,
     // ----- Dotted boxes -----
     boxesOn: () => L.boxes !== false,
@@ -817,7 +852,7 @@
     },
     // A palette chosen in the side panel: recolour the whole app with it.
     usePalette() { setPaint(false); applyPalette(); renderBar(); },
-    enter() { renderBar(); },
+    enter() { renderBar(); setTimeout(() => { if (S.page === "lab" && !document.body.classList.contains("drawer-open")) window.Dock?.open("paint"); }, 0); },
     paletteChanged() {},
     _test: { swapCss, swapHtml, swapJs, scan, outputs, applyPalette, add, L }
   };
@@ -825,6 +860,7 @@
   // The old three-page "Atelier" sample, saved by an earlier version, is swapped for the new one.
   const oldSample = L.files.length && L.files.every((f) => ["index.html", "shop.html", "about.html", "style.css", "script.js"].includes(f.name)) && /<nav><b>Atelier<\/b>/.test(file("index.html")?.text || "");
   // The sample is only shown when asked for ("Try a sample"); a new visit starts empty, not on the demo.
-  if (L.sample || oldSample) { L.files = []; L.sample = false; L.page = ""; L.map = {}; L.over = []; save(); }
-  refresh();
+  // No app of your own yet: show the sample website so there is always something to select and colour.
+  if (oldSample || !L.files.length) loadSample();
+  else { if (L.sample && window.SAMPLE_APP) L.files = window.SAMPLE_APP.map((f) => ({ ...f })); refresh(); }
 })();
