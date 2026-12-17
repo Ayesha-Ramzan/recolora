@@ -110,7 +110,7 @@
   const body = drawer.querySelector(".drawer-body"), title = drawer.querySelector("h3");
   let open = "";
   const TOOLS = [["size", "⛶", "Size"], ["paint", "🖌", "Paint part"], ["import", "⤒", "Import"], ["download", "⤓", "Download"], ["original", "◐", "Original colours"],
-    ["current", "●", "Current colours"], ["swipe", "⇆", "Swipe"], ["fav", "♥", "Favourite"], ["more", "⋯", "More"]];
+    ["current", "●", "Current colours"], ["more", "⋯", "More"]];
   TOOLS.forEach(([id, icon, label]) => {
     const b = document.createElement("button"); b.type = "button"; b.dataset.tool = id; b.innerHTML = `<i>${icon}</i><span>${label}</span>`;
     b.onclick = () => { if (id === "fav") keepCurrent(); if (id === "swipe") { if (open !== "swipe") show_("swipe"); return move(1); } show_(id === "fav" ? "fav" : open === id ? "" : id); };
