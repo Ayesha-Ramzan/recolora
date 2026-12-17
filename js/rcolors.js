@@ -6,7 +6,7 @@
   bar.innerHTML = `<button class="btn sm" type="button" id="rc-open" aria-expanded="false">🎨 R Colors</button>
     <span class="rc-bucket" id="rc-bucket" draggable="true" title="Drag this bucket onto any part of your page"><i></i><b>🪣 Drag me</b></span>`;
   const pop = document.createElement("div"); pop.className = "rc-pop"; pop.id = "rc-pop"; pop.hidden = true;
-  wrap.append(bar, pop);
+  wrap.before(bar); wrap.append(pop);
   const chip = $("rc-bucket"), recent = store.get("pl3-recent", []).filter(isHex);
   const now = () => S.bucket || S.cur.roles.primary;
   function sync() {

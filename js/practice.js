@@ -17,7 +17,7 @@
   const history = [];
   let showOriginal = false, painting = false, allPages = false, scroll = [0, 0], editing = "";
   // Dotted boxes: every section and every piece of text gets its own box you can pick and paint.
-  let boxChain = [], boxAt = 0, boxZone = "";
+  let boxChain = [], boxAt = 0, boxZone = "", pageSections = [];
   const boxMode = () => (L.boxes === false ? "off" : L.boxes === "all" ? "all" : "hover");
   const ZONE = /^(text|fill|media|background|border-(top|right|bottom|left))$/, HEX = /^#[0-9A-F]{6}$/;
   // Every colour you can change on one element, in the words you would use for it.
@@ -285,7 +285,31 @@
       [...count].sort((a, b) => b[1] - a[1]).slice(0, 40).forEach(([c, n]) => list.push(["." + c + " (" + n + ")", "." + CSS.escape(c)]));
       const found = probes.filter(([, q]) => { try { return [...document.querySelectorAll(q)].some((el) => el === document.body || el.getClientRects().length); } catch { return false; } }).map(([id]) => id);
       parent.postMessage({ pl: "parts", list, found }, "*");
+      sections();
     };
+    // The big blocks of the page, top to bottom: bar, hero, each section, footer. Falls back to the page's top-level blocks.
+    const sections = () => {
+      const seen = new Set(), out = [];
+      const label = (el, i) => {
+        const t = el.localName, h = el.querySelector("h1,h2,h3,h4"), cls = (typeof el.className === "string" && el.className.split(/\s+/)[0] || "").replace(/[-_]+/g, " ").trim();
+        const words = ((h && h.textContent) || (t === "header" || t === "nav" || t === "footer" ? "" : cls) || "").replace(/\s+/g, " ").trim().slice(0, 34);
+        const base = { header: "Top bar", nav: "Menu", footer: "Footer", aside: "Side panel", main: "Main area", form: "Form" }[t] || (i === 0 ? "Top section" : "Section");
+        return words ? base + " · " + words : base;
+      };
+      const add = (el) => { if (!el || seen.has(el) || el === document.body || el.closest("#pl-edit, #pl-all") || !el.getClientRects().length) return; const r = el.getBoundingClientRect(); if (r.height < 24 || r.width < 120) return; seen.add(el); out.push(el); };
+      let pool = [...document.body.querySelectorAll("header, nav, section, aside, footer, form, main > *")];
+      if (pool.length < 3) { let root = document.body; while (root.children.length === 1 && root.firstElementChild.children.length) root = root.firstElementChild; pool = [...root.children]; }
+      pool = pool.filter((el) => !pool.some((o) => o !== el && el.contains(o) && /^(main|div)$/.test(el.localName) && !/^(header|nav|section|footer|aside)$/.test(el.localName)));
+      pool.forEach(add);
+      out.sort((a, b) => a.getBoundingClientRect().top + scrollY - (b.getBoundingClientRect().top + scrollY));
+      parent.postMessage({ pl: "sections", list: out.slice(0, 40).map((el, i) => ({ label: label(el, i), sel: sel(el), bg: hex(getComputedStyle(el).backgroundColor) })) }, "*");
+    };
+    addEventListener("message", (e) => {
+      if (e.source !== parent || !e.data || e.data.pl !== "section") return;
+      let el = null; try { el = document.querySelector(e.data.sel); } catch {} if (!el) return;
+      scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + scrollY - 12), behavior: "smooth" }); chosen = { sel: e.data.sel, zone: "" }; drawChosen();
+      parent.postMessage({ pl: "box", chain: chainOf(el), zone: "" }, "*");
+    });
     const sel = (el) => {
       const path = [];
       while (el && el.nodeType === 1 && el !== document.body && el !== document.documentElement) {
@@ -423,7 +447,7 @@
     $("lab-all").setAttribute("aria-pressed", allPages);
     $("lab-wrap").hidden = allPages; const grid = $("lab-grid"); grid.hidden = !allPages; grid.innerHTML = "";
     // A fresh iframe each time, so redrawing the preview does not fill the browser's Back history.
-    const next = frame.cloneNode(); next.srcdoc = has && !allPages ? previewDoc(current()) : "";
+    pageSections = []; const next = frame.cloneNode(); next.srcdoc = has && !allPages ? previewDoc(current()) : "";
     frame.replaceWith(next); frame = next;
     if (allPages) of("html").forEach((p) => {
       const card = document.createElement("button"); card.className = "shot"; card.title = `Open ${p.name}`;
@@ -603,6 +627,10 @@
         window.Dock?.pickBox(false); setBucket(c); setBox(row, c); toast(`${row.label}: ${Book.info(c).name} ${c}`);
       }
     }
+    if (e.data.pl === "sections" && Array.isArray(e.data.list)) {
+      pageSections = e.data.list.filter((x) => x && typeof x.label === "string" && safeSelector(x.sel)).map((x) => ({ label: x.label.slice(0, 60), sel: x.sel, bg: isHex(x.bg) ? x.bg : "" }));
+      window.Dock?.found();
+    }
     if (e.data.pl === "scroll") scroll = [Number(e.data.x) || 0, Number(e.data.y) || 0];
     if (e.data.pl === "nav" && typeof e.data.href === "string") {
       const f = target(current()?.name || "", e.data.href.split(/[?#]/)[0]);
@@ -676,6 +704,8 @@
     // The open page with its styles and scripts inside, ready to double-click.
     single() { const page = current(); if (page) download(base(page.name).replace(/\.html?$/i, "") + "-recoloured.html", previewDoc(page, false, false), "text/html"); },
     hasFiles: () => !!L.files.length,
+    sections: () => (L.files.length ? pageSections : []),
+    pickSection(sel) { frame.contentWindow?.postMessage({ pl: "section", sel }, "*"); },
     isSample: () => !!L.sample,
     // ----- Dotted boxes -----
     boxesOn: () => L.boxes !== false,

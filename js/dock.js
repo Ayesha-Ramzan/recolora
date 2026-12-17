@@ -239,26 +239,32 @@
     tools.innerHTML = `<button class="mini-btn" type="button" data-a="undo" ${$("undo").disabled ? "disabled" : ""}>Undo</button><button class="mini-btn" type="button" data-a="reset">Reset all</button>`;
     tools.querySelector('[data-a="undo"]').onclick = () => { $("undo").click(); render(); };
     tools.querySelector('[data-a="reset"]').onclick = () => { $("reset-paint").disabled = false; $("reset-paint").click(); syncPaintUi(); render(); };
-    body.append(tools, note("1. Click a part.  2. Press its 🪣 bucket.  3. Click any colour. The colour goes only into that part."));
+    body.append(tools);
+    if (!inLab()) body.append(note("1. Click a part.  2. Press its 🪣 bucket.  3. Click any colour. The colour goes only into that part."));
     if (inLab() && !window.Lab.hasFiles()) body.append(note("Import your code first, then its parts will show here."));
     let into = body;
     if (inLab() && window.Lab.hasFiles()) {
       const b = window.Lab.box(), bar = document.createElement("div"); bar.className = "paint-tools box-tools";
-      if (b) bar.innerHTML = `<button class="mini-btn" type="button" data-b="up">↑ Bigger box</button><button class="mini-btn" type="button" data-b="down">↓ Smaller</button><button class="mini-btn" type="button" data-b="done">✕ Done</button>`;
-      else bar.innerHTML = [["hover", "Hover editing"], ["all", "Show all boxes"], ["off", "Off"]].map(([m, l]) => `<button class="mini-btn" type="button" data-m="${m}" aria-pressed="${window.Lab.boxMode() === m}">${l}</button>`).join("");
+      if (b) bar.innerHTML = `<button class="mini-btn" type="button" data-b="done">← All sections</button><button class="mini-btn" type="button" data-b="up">↑ Bigger</button><button class="mini-btn" type="button" data-b="down">↓ Smaller</button>`;
+      else bar.innerHTML = [["hover", "Hover to pick"], ["all", "Show all boxes"], ["off", "Off"]].map(([m, l]) => `<button class="mini-btn" type="button" data-m="${m}" aria-pressed="${window.Lab.boxMode() === m}">${l}</button>`).join("");
       bar.querySelector('[data-b="up"]')?.addEventListener("click", () => { window.Lab.boxBigger(); armFirst(); });
       bar.querySelector('[data-b="down"]')?.addEventListener("click", () => { window.Lab.boxSmaller(); armFirst(); });
       bar.querySelector('[data-b="done"]')?.addEventListener("click", () => { window.Lab.boxDone(); picked = ""; armed = false; render(); });
       bar.querySelectorAll("[data-m]").forEach((x) => { x.onclick = () => { window.Lab.setBoxMode(x.dataset.m); render(); }; });
       body.append(bar);
       if (!b) {
-        body.append(note(window.Lab.boxMode() === "off" ? "Editing is off: links on your page work normally." : "Move over your page: each element and each side of its border shows its own dotted zone. Click one, or drag the 🪣 bucket from R Colors onto it. Ctrl+click opens a link."));
-        const list = window.Lab.changes(); body.append(heading(`Changes on this page (${list.length})`));
-        if (!list.length) body.append(note("Nothing changed yet."));
+        const secs = window.Lab.sections();
+        body.append(heading(`Sections of your page (${secs.length})`));
+        if (!secs.length) body.append(note("Looking for sections…"));
+        const wrap = document.createElement("div"); wrap.className = "sec-list";
+        secs.forEach((x) => { const r = document.createElement("button"); r.type = "button"; r.className = "sec-item";
+          r.innerHTML = `<i ${x.bg ? `style="background:${x.bg}"` : ""}></i><span>${esc(x.label)}</span><em>›</em>`; r.onclick = () => window.Lab.pickSection(x.sel); wrap.append(r); });
+        body.append(wrap, note(window.Lab.boxMode() === "off" ? "Picking is off: links on your page work normally." : "Pick a section above, or just click anything on your page. Ctrl+click opens a link."));
+        const list = window.Lab.changes(); if (list.length) body.append(heading(`Your changes (${list.length})`));
         list.forEach((c) => { const r = document.createElement("div"); r.className = "feat on";
           r.innerHTML = `<i style="background:${c.color}"></i><span><b>${esc(c.label)}</b><small>${esc(Book.info(c.color).name)} · ${c.color} · ${c.where}</small></span><button type="button" aria-label="Remove">✕</button>`;
           r.querySelector("button").onclick = () => { c.remove(); render(); }; body.append(r); });
-        into = document.createElement("details"); into.className = "app-feats"; into.innerHTML = "<summary>Whole-app features (all pages at once)</summary>"; body.append(into);
+        into = document.createElement("details"); into.className = "app-feats"; into.innerHTML = "<summary>Colour a thing across the whole app</summary>"; body.append(into);
       }
     }
     items().forEach(([group, list]) => {
