@@ -386,7 +386,7 @@ function renderAll(body) {
   const q = S.all.q.trim().toLowerCase(), want = parseInt(S.all.filter, 10);
   const items = allCombos().filter((p) => fitsShade(p) && (!want || new Set(p.colors).size === want) &&
     (!q || p.name.toLowerCase().includes(q) || p.colors.some((c) => c.toLowerCase().includes(q) || Book.info(c).name.toLowerCase().includes(q))));
-  $("side-sub").textContent = `${items.length} combos · click one to colour everything with it · 🪣 on a colour takes just that colour`;
+  $("side-sub").textContent = `${items.length} combos · click one to colour your whole page with it`;
   let last = 0;
   items.forEach((p) => {
     const colours = [...new Set(p.colors)];

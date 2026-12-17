@@ -240,7 +240,7 @@
     tools.querySelector('[data-a="undo"]').onclick = () => { $("undo").click(); render(); };
     tools.querySelector('[data-a="reset"]').onclick = () => { $("reset-paint").disabled = false; $("reset-paint").click(); syncPaintUi(); render(); };
     body.append(tools);
-    if (!inLab()) body.append(note("1. Click a part.  2. Press its 🪣 bucket.  3. Click any colour. The colour goes only into that part."));
+    if (!inLab()) body.append(note("1. Click a part.  2. Click any colour. The colour goes only into that part."));
     if (inLab() && !window.Lab.hasFiles()) body.append(note("Import your code first, then its parts will show here."));
     let into = body;
     if (inLab() && window.Lab.hasFiles()) {
@@ -273,10 +273,9 @@
         const shown = item.now || item.preview, sel = item.name === picked, wait = sel && armed;
         const row = document.createElement("div"); row.className = "feat" + (item.changed ? " on" : "") + (sel ? " picked" : "") + (wait ? " armed" : ""); row.tabIndex = 0;
         row.innerHTML = `<i ${shown ? `style="background:${shown}"` : ""}></i><span><b>${esc(item.name)}</b><small>${wait ? "Now click any colour…" : shown ? `${esc(Book.info(shown).name)} · ${Book.info(shown).no || "custom"} · ${shown}` : "follows the palette"}</small></span>
-          <button type="button" class="part-bucket" aria-pressed="${wait}" title="Fill this part: press, then click a colour">🪣</button><button type="button" data-a="x" aria-label="Remove colour" ${item.changed ? "" : "disabled"}>✕</button>`;
+<button type="button" data-a="x" aria-label="Remove colour" ${item.changed ? "" : "disabled"}>✕</button>`;
         row.onkeydown = (e) => { if ((e.key === "Enter" || e.key === " ") && e.target === row) { e.preventDefault(); row.click(); } };
-        row.onclick = () => { if (picked !== item.name) armed = false; picked = item.name; item.focus?.(true); render(); };
-        row.querySelector(".part-bucket").onclick = (e) => { e.stopPropagation(); armed = !(sel && armed); picked = item.name; item.focus?.(armed); render(); };
+        row.onclick = () => { armed = !(picked === item.name && armed); picked = item.name; item.focus?.(armed); render(); };
         row.querySelector('[data-a="x"]').onclick = (e) => { e.stopPropagation(); item.clear(); };
         row.oncontextmenu = (e) => colourMenu(e, item);
         row.ondragover = (e) => e.preventDefault();
