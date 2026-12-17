@@ -346,7 +346,9 @@
       chosen = { sel: sel(el), zone }; drawChosen(); parent.postMessage({ pl: "boxdrop", chain: chainOf(el), zone, color: c }, "*");
     }, true);
     addEventListener("scroll", () => parent.postMessage({ pl: "scroll", x: scrollX, y: scrollY }, "*"));
-    addEventListener("load", () => { document.documentElement.append(ui); scrollTo(at[0], at[1]); parts(); drawChosen(); drawAll(); setTimeout(() => { parts(); drawChosen(); drawAll(); }, 800); });
+    addEventListener("load", () => { document.documentElement.append(ui); scrollTo(at[0], at[1]); parts(); drawChosen(); drawAll(); setTimeout(() => { parts(); drawChosen(); drawAll(); }, 800);
+      // An app that draws itself with JavaScript from its own server shows nothing here: say so.
+      setTimeout(() => { const t = (document.body.innerText || "").replace(/\s+/g, "").length; parent.postMessage({ pl: "blank", blank: t < 20 && !document.querySelector("img, video, canvas, svg, input, button") }, "*"); }, 2500); });
   }
   function previewDoc(page, original = showOriginal, live = true) {
     const text = (f) => original ? f.text : recolour(f);
@@ -447,7 +449,7 @@
     $("lab-all").setAttribute("aria-pressed", allPages);
     $("lab-wrap").hidden = allPages; const grid = $("lab-grid"); grid.hidden = !allPages; grid.innerHTML = "";
     // A fresh iframe each time, so redrawing the preview does not fill the browser's Back history.
-    pageSections = []; const next = frame.cloneNode(); next.srcdoc = has && !allPages ? previewDoc(current()) : "";
+    pageSections = []; if ($("lab-blank")) $("lab-blank").hidden = true; const next = frame.cloneNode(); next.srcdoc = has && !allPages ? previewDoc(current()) : "";
     frame.replaceWith(next); frame = next;
     if (allPages) of("html").forEach((p) => {
       const card = document.createElement("button"); card.className = "shot"; card.title = `Open ${p.name}`;
@@ -627,6 +629,7 @@
         window.Dock?.pickBox(false); setBucket(c); setBox(row, c); toast(`${row.label}: ${Book.info(c).name} ${c}`);
       }
     }
+    if (e.data.pl === "blank") { const n = $("lab-blank"); if (n) n.hidden = !(e.data.blank === true && L.files.length && !allPages); }
     if (e.data.pl === "sections" && Array.isArray(e.data.list)) {
       pageSections = e.data.list.filter((x) => x && typeof x.label === "string" && safeSelector(x.sel)).map((x) => ({ label: x.label.slice(0, 60), sel: x.sel, bg: isHex(x.bg) ? x.bg : "" }));
       window.Dock?.found();
@@ -657,7 +660,7 @@
   document.querySelectorAll("[data-w]").forEach((b) => { b.onclick = () => { frame.style.width = b.dataset.w; document.querySelectorAll("[data-w]").forEach((x) => x.setAttribute("aria-pressed", x === b)); }; });
   $("lab-apply").onclick = () => applyPalette();
   $("lab-reset").onclick = () => { remember(); L.map = {}; L.over = []; refresh(); };
-  $("lab-clear").onclick = () => { if (!confirm("Remove the files from this practice page? Your real files are not touched.")) return; Object.assign(L, fresh()); history.length = 0; editing = ""; allPages = false; refresh(); loadSample(); };
+  $("lab-clear").onclick = () => { if (!confirm("Remove the files from this practice page? Your real files are not touched.")) return; Object.assign(L, fresh()); history.length = 0; editing = ""; allPages = false; L.sample = false; save(); refresh(); };
   // The sample app: shown whenever no code of your own is here. Importing your code replaces it.
   function loadSample() { add(window.SAMPLE_APP.map((f) => ({ ...f })), true); L.sample = true; L.page = "index.html"; save(); renderPreview(); }
   $("lab-sample").onclick = () => { if (L.files.length && !L.sample && !confirm("Replace the files here with the sample app?")) return; loadSample(); };
@@ -687,6 +690,11 @@
   $("lab-dl-file").onclick = () => { const o = outputs().find(([n]) => n === editing); if (o) download(base(o[0]), o[1]); };
   $("lab-remove").onclick = () => { const gone = editing; L.files = L.files.filter((f) => f.name !== gone); L.over = L.over.filter((o) => o.page !== gone); if (L.page === gone) L.page = ""; editing = ""; refresh(); };
 
+  const blank = Object.assign(document.createElement("div"), { id: "lab-blank", hidden: true, className: "lab-blank" });
+  blank.innerHTML = `<b>Nothing to show here</b><p>This app draws itself with JavaScript and needs its own server (like server.js), so the preview stays empty. Recolora can only preview apps that work as plain files. Try a static HTML + CSS version, or the sample.</p><div><button class="btn sm primary" type="button" data-x="clear">Clear and start over</button><button class="btn sm" type="button" data-x="sample">Try the sample</button></div>`;
+  blank.querySelector('[data-x="clear"]').onclick = () => $("lab-clear").click();
+  blank.querySelector('[data-x="sample"]').onclick = () => $("lab-sample").click();
+  $("lab-wrap").append(blank);
   window.Lab = {
     redraw: () => { if (L.files.length) renderPreview(); },
     fontChanged: () => { if (!L.files.length) return; showOriginal = false; renderPreview(); },
