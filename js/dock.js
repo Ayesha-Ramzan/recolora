@@ -523,6 +523,8 @@
   }
   function show_(id) {
     if (id !== open) body.scrollTop = 0;
+    // On a smaller screen the palette panel steps aside so the page keeps room.
+    if (id && !open && innerWidth < 1400) { const t = $("side-toggle"); if (t && /^Hide/.test(t.title || "")) t.click(); }
     open = id; drawer.hidden = !id; document.body.classList.toggle("drawer-open", !!id);
     dock.querySelectorAll("[data-tool]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.tool === id));
     render();
