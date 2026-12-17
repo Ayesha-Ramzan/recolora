@@ -109,7 +109,7 @@
   const rail = document.querySelector(".rail"); rail.querySelector(".spacer").before(Object.assign(document.createElement("span"), { className: "rail-label tools-label", textContent: "Tools" }), dock);
   const body = drawer.querySelector(".drawer-body"), title = drawer.querySelector("h3");
   let open = "";
-  const TOOLS = [["paint", "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M14 4l6 6-8 8H6v-6z\"/><path d=\"M4 20h7\"/></svg>", "Paint"], ["files", "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z\"/><path d=\"M12 10v6M9.5 13.5 12 16l2.5-2.5\"/></svg>", "Files"], ["colours", "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><circle cx=\"9\" cy=\"9.5\" r=\"1.3\"/><circle cx=\"14.5\" cy=\"8.5\" r=\"1.3\"/><circle cx=\"16\" cy=\"13.5\" r=\"1.3\"/><path d=\"M11 16.5a1.5 1.5 0 1 0 0 .1\"/></svg>", "Colours"], ["size", "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"3\" y=\"5\" width=\"13\" height=\"10\" rx=\"1.5\"/><rect x=\"17.5\" y=\"9\" width=\"4\" height=\"9\" rx=\"1\"/><path d=\"M7 19h6\"/></svg>", "Size"]];
+  const TOOLS = [["paint", "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M14 4l6 6-8 8H6v-6z\"/><path d=\"M4 20h7\"/></svg>", "Paint"], ["files", "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z\"/><path d=\"M12 10v6M9.5 13.5 12 16l2.5-2.5\"/></svg>", "Files"], ["colours", "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><circle cx=\"9\" cy=\"9.5\" r=\"1.3\"/><circle cx=\"14.5\" cy=\"8.5\" r=\"1.3\"/><circle cx=\"16\" cy=\"13.5\" r=\"1.3\"/><path d=\"M11 16.5a1.5 1.5 0 1 0 0 .1\"/></svg>", "Colours"], ["swipe", "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 8h13M14 4l4 4-4 4M20 16H7M10 12l-4 4 4 4\"/></svg>", "Swap"], ["size", "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"3\" y=\"5\" width=\"13\" height=\"10\" rx=\"1.5\"/><rect x=\"17.5\" y=\"9\" width=\"4\" height=\"9\" rx=\"1\"/><path d=\"M7 19h6\"/></svg>", "Size"]];
   TOOLS.forEach(([id, icon, label]) => {
     const b = document.createElement("button"); b.type = "button"; b.dataset.tool = id; b.innerHTML = `<i>${icon}</i><span>${label}</span>`;
     b.onclick = () => { if (id === "fav") keepCurrent(); if (id === "swipe") { if (open !== "swipe") show_("swipe"); return move(1); } show_(id === "fav" ? "fav" : open === id ? "" : id); };
@@ -426,7 +426,7 @@
     const p = positions();
     if (!p.list.length) return body.append(note(inLab() ? "Import your code first." : "Still reading the colours…"));
     const now = p.list.map((x) => x[1]), t = arrangements(now);
-    body.append(note("The colours you already have change places. Swipe the card to see where each one looks best."));
+    body.append(note("The colours already on your page trade places. Press New arrangement (or swipe the card), or tap two colours below to swap just those two."));
     const card = document.createElement("div"); card.className = "swipe-card";
     card.innerHTML = `<div>${now.map((c, i) => `<i style="background:${c};flex:${i ? 1 : 2.5}"></i>`).join("")}</div><b>Arrangement ${t.at + 1}</b><small>Swipe left for a new one, right to go back</small>`;
     swipeable(card, move);
@@ -530,7 +530,7 @@
       S.variants.forEach((v) => { const b = palCard(v); b.onclick = () => { show(v); if (inLab()) window.Lab.usePalette(); render(); }; body.append(b); });
     }
   }
-  const PAGES_ = { paint: ["Paint", () => { paintPage(); insideList(); }], files: ["Files", filesPage], colours: ["Colours", coloursPage], swipe: ["Swipe", swipePage], fav: ["Favourites", favPage], size: ["Size", sizePage] };
+  const PAGES_ = { paint: ["Paint", () => { paintPage(); insideList(); }], files: ["Files", filesPage], colours: ["Colours", coloursPage], swipe: ["Swap colours", swipePage], fav: ["Favourites", favPage], size: ["Size", sizePage] };
   function render() {
     if (!open) return;
     const at = body.scrollTop, x = body.querySelector(".pal-strip")?.scrollLeft;
@@ -569,6 +569,8 @@
     fill: () => !!sizes.fill,
     reset() { delete own[key()]; paintSheet(); },
     open: show_,
+    // Colours trade places: 1 = a new arrangement, -1 = back one.
+    swap: (d) => move(d),
     // A dotted box on My Page was clicked: show its colours and wait for one.
     pickBox(arm = true) {
       if (open !== "paint") show_("paint");
