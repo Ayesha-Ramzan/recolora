@@ -384,24 +384,41 @@
   }
   function previewDoc(page, original = showOriginal, live = true) {
     const text = (f) => original ? f.text : recolour(f);
+  // ES modules (import/export) can't load sibling files from inside the preview, so each file gets an import-map entry and its imports point at it.
+  const IS_MODULE = /(^|[\n;}])\s*(import\s*[\w{*'"]|export\s+(default|const|let|var|function|class|async|\{|\*))/;
+  function moduleKit(text) {
+    const ROOT = "http://app/";
+    const resolve = (from, spec) => {
+      if (!/^\.{0,2}\//.test(spec)) return null;
+      let path; try { path = decodeURIComponent(new URL(spec, ROOT + from).pathname.slice(1)); } catch { return null; }
+      const hit = [path, path + ".js", path + ".mjs", path + "/index.js"].map((n) => file(n)).find(Boolean) || L.files.find((f) => base(f.name) === base(path));
+      return hit || null;
+    };
+    const rewrite = (from, code) => code.replace(/(\bfrom\s*|\bimport\s*\(?\s*|^\s*import\s+)(["'])([^"'\n]+)\2/gm, (m, pre, q, spec) => { const f = resolve(from, spec); return f ? `${pre}${q}${ROOT}${f.name}${q}` : m; });
+    const imports = {};
+    of("js").forEach((f) => { if (IS_MODULE.test(f.text)) imports[ROOT + f.name] = "data:text/javascript;charset=utf-8," + encodeURIComponent(rewrite(f.name, text(f))); });
+    return { imports, rewrite, ROOT };
+  }
     const style = (css) => `<style>\n${css.replace(/<\/style/gi, "<\\/style")}\n</style>`;
     const script = (code, type = "") => `<script${type}>\n${code.replace(/<\/script/gi, "<\\/script")}\n<\/script>`;
     const asModule = (tag) => /type\s*=\s*["']module/i.test(tag) ? ' type="module"' : "";
-    const later = [];
+    const later = [], kit = moduleKit(text);
     let h = page ? text(page) : "<body></body>";
     h = h.replace(LINK, (t) => { const f = /stylesheet/i.test(t) && target(page?.name || "", attr(t, "href")); return f ? style(text(f)) : t; });
     h = h.replace(SCRIPT, (t) => {
       const f = target(page?.name || "", attr(t, "src")); if (!f) return t;
       // Deferred and module scripts run after the page is built, so move them to the end.
-      if (/\s(defer|type\s*=\s*["']module)/i.test(t)) { later.push(script(text(f), asModule(t))); return ""; }
+      const mod = asModule(t) || (IS_MODULE.test(f.text) ? ' type="module"' : "");
+      if (mod) { later.push(script(kit.rewrite(f.name, text(f)), mod)); return ""; }
+      if (/\s(defer)/i.test(t)) { later.push(script(text(f))); return ""; }
       return script(text(f));
     });
-    h = inHead(h, loose("css").map((f) => style(text(f))).join(""));
+    h = inHead(h, (Object.keys(kit.imports).length ? `<script type="importmap">${JSON.stringify({ imports: kit.imports })}<\/script>` : "") + loose("css").map((f) => style(text(f))).join(""));
     if (!original) {
       const extra = [appRules(), pageRules(page?.name)].filter(Boolean).join("\n"); if (extra) h = before(h, "</body>", style(extra));
       const font = window.Fonts?.pageCss(); if (font) h = before(h, "</body>", style(font.load + "\n" + font.rule));
     }
-    return before(h, "</body>", later.join("") + loose("js").map((f) => script(text(f))).join("") + (live ? script(`(${helper})(${painting}, ${JSON.stringify(scroll)}, ${JSON.stringify(bucketCursor())}, ${JSON.stringify(window.Dock?.probes() || [])}, ${JSON.stringify(boxMode())}, ${JSON.stringify(boxChain[boxAt] ? { sel: boxChain[boxAt].sel, zone: boxAt ? "" : boxZone } : null)})`) : ""));
+    return before(h, "</body>", later.join("") + loose("js").map((f) => IS_MODULE.test(f.text) ? script(kit.rewrite(f.name, text(f)), ' type="module"') : script(text(f))).join("") + (live ? script(`(${helper})(${painting}, ${JSON.stringify(scroll)}, ${JSON.stringify(bucketCursor())}, ${JSON.stringify(window.Dock?.probes() || [])}, ${JSON.stringify(boxMode())}, ${JSON.stringify(boxChain[boxAt] ? { sel: boxChain[boxAt].sel, zone: boxAt ? "" : boxZone } : null)})`) : ""));
   }
   // Files picked one by one lose their folders. Point the page's links at where each file really is in the download.
   function relink(page, html) {
@@ -551,7 +568,9 @@
   const SKIP_FILE = /(\.(test|spec|stories)\.[mc]?[jt]sx?$|\.config\.[mc]?[jt]s$|(^|\/)(server|app|index|main|worker)\.(server|node)\.js$|(^|\/)(gulpfile|gruntfile|webpack|rollup|vite|babel|jest|eslint|postcss|tailwind)[^/]*\.[mc]?js$|\.min\.(js|css)$)/i;
   const SERVER_CODE = /\brequire\(\s*['"](express|fs|path|http|https|os|child_process|mongoose|sequelize|pg|mysql2?|dotenv|cors|body-parser|jsonwebtoken|bcrypt\w*|multer|nodemailer|socket\.io|koa|fastify)['"]|from\s+['"](express|fs|path|http|node:[\w/]+|mongoose|dotenv|cors|fastify|koa)['"]|\.listen\(\s*(process\.env|\d{3,5})|process\.env\.|__dirname/;
   const BROWSER_CODE = /\b(document|window|navigator|localStorage|sessionStorage|addEventListener|customElements|getElementById|querySelector|requestAnimationFrame|createRoot|ReactDOM|alpine|Vue|petite-vue)\b/;
-  const isFrontEnd = (name, text) => kindOf(name) !== "js" || (BROWSER_CODE.test(text) && !SERVER_CODE.test(text));
+  // Plain helper modules (only import/export, no document/window) are kept too, because the page imports them.
+  const ESM_FILE = /(^|[\n;}])\s*(import\s*[\w{*'"]|export\s+(default|const|let|var|function|class|async|\{|\*))/;
+  const isFrontEnd = (name, text) => kindOf(name) !== "js" || (!SERVER_CODE.test(text) && (BROWSER_CODE.test(text) || ESM_FILE.test(text)));
   async function importCode(files, folder = false) {
     const list = []; let skipped = 0, size = 0, left = 0;
     let picked = [...files].map((f) => { let name = f.webkitRelativePath || f.name; if (folder) name = name.split("/").slice(1).join("/") || f.name; return { f, name }; });
