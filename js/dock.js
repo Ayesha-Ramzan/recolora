@@ -109,7 +109,7 @@
   const rail = document.querySelector(".rail"); rail.querySelector(".spacer").before(Object.assign(document.createElement("span"), { className: "rail-label tools-label", textContent: "Tools" }), dock);
   const body = drawer.querySelector(".drawer-body"), title = drawer.querySelector("h3");
   let open = "";
-  const TOOLS = [["paint", "🖌", "Paint"], ["import", "⤒", "Import"], ["download", "⤓", "Download"], ["colours", "●", "Colours"], ["size", "⛶", "Size"], ["more", "⋯", "More"]];
+  const TOOLS = [["paint", "🖌", "Paint"], ["files", "⤓", "Files"], ["colours", "●", "Colours"], ["size", "⛶", "Size"]];
   TOOLS.forEach(([id, icon, label]) => {
     const b = document.createElement("button"); b.type = "button"; b.dataset.tool = id; b.innerHTML = `<i>${icon}</i><span>${label}</span>`;
     b.onclick = () => { if (id === "fav") keepCurrent(); if (id === "swipe") { if (open !== "swipe") show_("swipe"); return move(1); } show_(id === "fav" ? "fav" : open === id ? "" : id); };
@@ -371,7 +371,9 @@
   function coloursPage() {
     body.append(heading("In use now")); currentPage();
     body.append(heading(inLab() ? "Original colours of your app" : "This palette")); originalPage();
+    body.append(heading("Palette tools")); morePage();
   }
+  function filesPage() { body.append(heading("Import")); importPage(); body.append(heading("Download")); downloadPage(); }
   function originalPage() {
     if (inLab()) return colourList(window.Lab.originals().map((h) => [h]), "Import your code to see its original colours.");
     colourList(S.cur.colors.map((h) => [h]), "No colours.");
@@ -514,7 +516,7 @@
       S.variants.forEach((v) => { const b = palCard(v); b.onclick = () => { show(v); if (inLab()) window.Lab.usePalette(); render(); }; body.append(b); });
     }
   }
-  const PAGES_ = { paint: ["Paint part", paintPage], import: ["Import", importPage], download: ["Download", downloadPage], colours: ["Colours", coloursPage], swipe: ["Swipe", swipePage], fav: ["Favourites", favPage], size: ["Size", sizePage], more: ["More", morePage] };
+  const PAGES_ = { paint: ["Paint part", paintPage], files: ["Files", filesPage], colours: ["Colours", coloursPage], swipe: ["Swipe", swipePage], fav: ["Favourites", favPage], size: ["Size", sizePage] };
   function render() {
     if (!open) return;
     const at = body.scrollTop, x = body.querySelector(".pal-strip")?.scrollLeft;
