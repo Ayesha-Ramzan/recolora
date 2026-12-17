@@ -12,6 +12,8 @@
   L.over = (Array.isArray(L.over) ? L.over : []).filter((o) => o && typeof o.sel === "string" && typeof o.prop === "string" && isHex(o.color));
   L.map = Object.fromEntries(Object.entries(L.map && typeof L.map === "object" ? L.map : {}).filter(([, c]) => isHex(c)));
   if (typeof L.page !== "string") L.page = "";
+  // Picking parts is always on now (the on/off switch was removed); Ctrl+click still follows links.
+  if (L.boxes === false) L.boxes = true;
   // Files saved by the earlier one-page version.
   if (saved?.src) L.files = KINDS.filter((k) => saved.src[k]).map((k) => ({ name: saved.names?.[k] || DEF[k], text: saved.src[k] }));
   const history = [];
@@ -264,7 +266,7 @@
     let timer = 0;
     addEventListener("resize", () => { clearTimeout(timer); timer = setTimeout(() => { drawChosen(); drawAll(); }, 120); });
     addEventListener("scroll", drawChosen, true);
-    addEventListener("mousemove", (e) => track(e.clientX, e.clientY), true);
+    let moveAt = null; addEventListener("mousemove", (e) => { const first = !moveAt; moveAt = [e.clientX, e.clientY]; if (first) requestAnimationFrame(() => { const [x, y] = moveAt; moveAt = null; track(x, y); }); }, true);
     document.addEventListener("mouseleave", hideHover);
     addEventListener("message", (e) => {
       if (e.source !== parent || !e.data) return;
@@ -445,7 +447,7 @@
   function openPage(name) { boxChain = []; boxAt = 0; L.page = name; allPages = false; scroll = [0, 0]; save(); renderBar(); renderPreview(); }
   function renderPreview() {
     const has = !!L.files.length;
-    $("lab-empty").hidden = has && !L.sample; $("lab-empty").classList.toggle("over-sample", !!L.sample);
+    $("lab-empty").hidden = has && !L.sample; $("lab-empty").classList.toggle("over-sample", !!L.sample); window.RColors?.sync(); $("rcolors") && ($("rcolors").hidden = !has);
     $("lab-all").setAttribute("aria-pressed", allPages);
     $("lab-wrap").hidden = allPages; const grid = $("lab-grid"); grid.hidden = !allPages; grid.innerHTML = "";
     // A fresh iframe each time, so redrawing the preview does not fill the browser's Back history.
@@ -461,10 +463,16 @@
     });
     $("lab-edited").setAttribute("aria-pressed", !showOriginal); $("lab-original").setAttribute("aria-pressed", showOriginal);
   }
+  let colourLimit = 60;
+  $("lab-colour-box").addEventListener("toggle", () => { if ($("lab-colour-box").open && $("lab-colour-box").dataset.stale) renderColourList(); });
   function renderColourList() {
-    const box = $("lab-colours"), list = scan(); box.innerHTML = "";
-    $("lab-colour-box").hidden = !L.files.length;
-    $("lab-count").textContent = list.length;
+    const box = $("lab-colours"), fold = $("lab-colour-box");
+    fold.hidden = !L.files.length;
+    // Building one row per colour is slow on big apps: only do it while the list is open, and a page at a time.
+    if (!fold.open) { box.innerHTML = ""; $("lab-count").textContent = L.files.length ? scan().length : ""; fold.dataset.stale = "1"; return; }
+    delete fold.dataset.stale;
+    const all = scan(), list = all.slice(0, colourLimit); box.innerHTML = "";
+    $("lab-count").textContent = all.length;
     if (!list.length) box.append(note("No colours are written in these files. Apply a palette, or paint parts of the page."));
     const set = (key, hex) => { remember(); if (!hex || hex === key) delete L.map[key]; else L.map[key] = hex.toUpperCase(); showOriginal = false; refresh(); };
     list.forEach((c) => {
@@ -477,6 +485,8 @@
       row.querySelector('[data-a="c"]').onclick = () => copy(now, `Copied ${now}`);
       box.append(row);
     });
+    if (all.length > list.length) { const more = document.createElement("button"); more.className = "mini-btn"; more.type = "button"; more.textContent = `Show ${Math.min(60, all.length - list.length)} more of ${all.length - list.length}`;
+      more.onclick = () => { colourLimit += 60; renderColourList(); }; box.append(more); }
     const ov = $("lab-overrides"); ov.innerHTML = ""; ov.className = "ov";
     if (L.over.length) ov.append(Object.assign(document.createElement("span"), { className: "note", textContent: "Painted parts (click to remove):" }));
     L.over.forEach((o, i) => {
@@ -609,13 +619,18 @@
   // After a palette: text that would vanish into its new background is made readable again.
   function keepReadable() {
     const bgKeys = new Set(scan().filter((c) => c.bg).map((c) => c.key));
+    const fixes = new Map();
     pairs().forEach(([sel, t, b]) => {
       const nt = L.map[t] || t, nb = L.map[b] || b;
       if (ratio(nt, nb) >= 4.5) return;
       const good = fixContrast(nt, nb).toUpperCase();
-      if (sel && safeSelector(sel)) { L.over = L.over.filter((o) => !(!o.page && o.sel === sel && o.prop === "color")); L.over.push({ page: "", sel, prop: "color", color: good, label: "Readable text" }); }
+      if (sel && safeSelector(sel)) fixes.set(sel, good);
       else if (!bgKeys.has(t)) L.map[t] = good;
     });
+    if (fixes.size) {
+      L.over = L.over.filter((o) => !(!o.page && o.prop === "color" && fixes.has(o.sel)));
+      fixes.forEach((color, sel) => L.over.push({ page: "", sel, prop: "color", color, label: "Readable text" }));
+    }
   }
   let pageParts = [], pageFound = [];
   const safeSelector = (s) => typeof s === "string" && s.length <= 600 && !/[{}<;@]/.test(s);

@@ -1,14 +1,23 @@
 // Colour maths. Plain functions, no dependencies.
 
-function rgb(hex) { return [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)); }
+// Parsed colours are cached: the same few thousand hex codes are read over and over.
+const RGB_CACHE = new Map();
+function rgb(hex) {
+  let v = RGB_CACHE.get(hex);
+  if (!v) { const n = parseInt(String(hex).slice(1, 7), 16); v = [(n >> 16) & 255, (n >> 8) & 255, n & 255]; if (RGB_CACHE.size > 20000) RGB_CACHE.clear(); RGB_CACHE.set(hex, v); }
+  return v.slice();
+}
+const LUM_CACHE = new Map();
 function hexOf(c) {
   return "#" + c.map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, "0")).join("").toUpperCase();
 }
 function mix(a, b, t) { const x = rgb(a), y = rgb(b); return hexOf(x.map((v, i) => v + (y[i] - v) * t)); }
 
 function lum(hex) {
+  let l = LUM_CACHE.get(hex); if (l !== undefined) return l;
   const [r, g, b] = rgb(hex).map(v => v / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
-  return .2126 * r + .7152 * g + .0722 * b;
+  l = .2126 * r + .7152 * g + .0722 * b; if (LUM_CACHE.size > 20000) LUM_CACHE.clear(); LUM_CACHE.set(hex, l);
+  return l;
 }
 function ratio(a, b) { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); }
 // Text colour for a background: whichever of near-black / white reads better.

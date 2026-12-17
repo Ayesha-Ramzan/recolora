@@ -15,10 +15,18 @@ Periwinkle A5B4FC|Iris 5B55C0|Indigo 3730A3|Violet 7C3AED|Amethyst 6B3FA0|Grape 
     .split(/[|\n]/).map((s) => { const i = s.lastIndexOf(" "); return [s.slice(0, i).trim(), "#" + s.slice(i + 1)]; });
   // "Redmean" distance: close to how different two colours look.
   const dist = (a, b) => { const x = rgb(a), y = rgb(b), m = (x[0] + y[0]) / 2, [r, g, bl] = x.map((v, i) => v - y[i]); return (2 + m / 256) * r * r + 4 * g * g + (2 + (255 - m) / 256) * bl * bl; };
-  const found = new Map();
+  const found = new Map(), NAME_RGB = NAMES.map((n) => rgb(n[1]));
   const nearest = (hex) => {
     let name = found.get(hex);
-    if (name === undefined) { name = NAMES.reduce((best, n) => { const d = dist(hex, n[1]); return d < best[1] ? [n[0], d] : best; }, ["", Infinity])[0]; if (found.size > 4000) found.clear(); found.set(hex, name); }
+    if (name === undefined) {
+      const x = rgb(hex); let best = Infinity, at = 0;
+      for (let i = 0; i < NAME_RGB.length; i++) {
+        const y = NAME_RGB[i], m = (x[0] + y[0]) / 2, r = x[0] - y[0], g = x[1] - y[1], bl = x[2] - y[2];
+        const d = (2 + m / 256) * r * r + 4 * g * g + (2 + (255 - m) / 256) * bl * bl;
+        if (d < best) { best = d; at = i; }
+      }
+      name = NAMES[at][0]; if (found.size > 4000) found.clear(); found.set(hex, name);
+    }
     return name;
   };
 

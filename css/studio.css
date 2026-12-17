@@ -908,3 +908,17 @@ body.drawer-open:not([data-page="home"]):not([data-page="book"]) main { padding-
 .lab-blank { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); z-index:5; width:min(380px, calc(100% - 32px)); background:#fff; border:1px solid #E2DCD0; border-radius:14px; padding:16px 18px; box-shadow:0 18px 44px rgba(20,20,30,.22); font:13px/1.5 Inter,system-ui,sans-serif; color:#1F1C18; }
 .lab-blank[hidden] { display:none; }
 .lab-blank b { font-size:15px; } .lab-blank p { margin:6px 0 12px; color:#6E665A; } .lab-blank div { display:flex; gap:8px; flex-wrap:wrap; }
+/* Long lists: off-screen cards skip layout and paint, so the page stays quick. */
+.combo, .pal-card, .fc, .book-grid > *, .cdot-grid > * { content-visibility:auto; contain-intrinsic-size:auto 110px; }
+.cdot { content-visibility:visible; }
+/* Side panel tools: one slim row of six, so the palette list gets the height. */
+aside .tabs { display:grid !important; grid-template-columns:repeat(6, 1fr) !important; gap:2px !important; padding:6px !important; }
+aside .tabs button, aside .tabs button[data-tab="all"] { flex-direction:column; gap:2px; padding:6px 2px !important; font-size:10.5px !important; border:0 !important; background:none; line-height:1.15; }
+aside .tabs button[aria-selected="true"], aside .tabs button[data-tab="all"][aria-selected="true"] { background:var(--ui-text) !important; color:#fff !important; }
+aside .tabs em { position:absolute; top:2px; right:4px; }
+/* My Page: the old banner over the preview is replaced by the Import button in the strip above it. */
+#lab-wrap #lab-empty.over-sample { display:none !important; }
+.rcolors .rc-import { margin-left:4px; }
+.rcolors .rc-sample { font:600 11.5px Inter,system-ui,sans-serif; color:#8A6A2F; background:#FBF3E2; border-radius:99px; padding:4px 9px; }
+aside .tabs button, aside .tabs button[data-tab] { grid-column:auto !important; }
+.rcolors[hidden] { display:none !important; }

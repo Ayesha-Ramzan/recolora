@@ -245,7 +245,7 @@
     if (inLab() && window.Lab.hasFiles()) {
       const b = window.Lab.box(), bar = document.createElement("div"); bar.className = "paint-tools box-tools";
       if (b) bar.innerHTML = `<button class="mini-btn" type="button" data-b="done">← All sections</button><button class="mini-btn" type="button" data-b="up">↑ Bigger</button><button class="mini-btn" type="button" data-b="down">↓ Smaller</button>`;
-      else bar.innerHTML = [["hover", "Hover to pick"], ["all", "Show all boxes"], ["off", "Off"]].map(([m, l]) => `<button class="mini-btn" type="button" data-m="${m}" aria-pressed="${window.Lab.boxMode() === m}">${l}</button>`).join("");
+      else bar.hidden = true;
       bar.querySelector('[data-b="up"]')?.addEventListener("click", () => { window.Lab.boxBigger(); armFirst(); });
       bar.querySelector('[data-b="down"]')?.addEventListener("click", () => { window.Lab.boxSmaller(); armFirst(); });
       bar.querySelector('[data-b="done"]')?.addEventListener("click", () => { window.Lab.boxDone(); picked = ""; armed = false; render(); });
@@ -258,7 +258,7 @@
         const wrap = document.createElement("div"); wrap.className = "sec-list";
         secs.forEach((x) => { const r = document.createElement("button"); r.type = "button"; r.className = "sec-item";
           r.innerHTML = `<i ${x.bg ? `style="background:${x.bg}"` : ""}></i><span>${esc(x.label)}</span><em>›</em>`; r.onclick = () => window.Lab.pickSection(x.sel); wrap.append(r); });
-        body.append(wrap, note(window.Lab.boxMode() === "off" ? "Picking is off: links on your page work normally." : "Pick a section above, or just click anything on your page. Ctrl+click opens a link."));
+        body.append(wrap, note("Pick a section above, or click anything on your page. Ctrl+click follows a link."));
         const list = window.Lab.changes(); if (list.length) body.append(heading(`Your changes (${list.length})`));
         list.forEach((c) => { const r = document.createElement("div"); r.className = "feat on";
           r.innerHTML = `<i style="background:${c.color}"></i><span><b>${esc(c.label)}</b><small>${esc(Book.info(c.color).name)} · ${c.color} · ${c.where}</small></span><button type="button" aria-label="Remove">✕</button>`;
